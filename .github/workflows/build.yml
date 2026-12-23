@@ -1,0 +1,46 @@
+
+name: Build Kaskader Browser
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download CEF project
+        run: git clone --depth 1 https://github.com/chromiumembedded/cef-project.git
+
+      - name: Configure CEF
+        run: |
+          cmake -S cef-project -B build -G "Visual Studio 17 2022" -A x64 -DUSE_SANDBOX=ON -DWITH_EXAMPLES=OFF
+
+      - name: Compile browser
+        run: cmake --build build --config Release --target cefclient --parallel 2
+
+      - name: Prepare browser
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build -Filter cefclient.exe -Recurse -File |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName "libcef.dll") } |
+            Select-Object -First 1
+          if (!$exe) { throw "Browser build not found" }
+          Copy-Item $exe.DirectoryName Kaskader -Recurse
+          Get-ChildItem cef-project/third_party/cef -Filter LICENSE.txt -Recurse -File |
+            Select-Object -First 1 |
+            Copy-Item -Destination Kaskader
+
+      - name: Upload browser
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Windows-x64
+          path: Kaskader/

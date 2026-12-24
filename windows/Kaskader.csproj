@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>WinExe</OutputType>
+<TargetFramework>net8.0-windows</TargetFramework>
+<UseWindowsForms>true</UseWindowsForms>
+<PlatformTarget>x64</PlatformTarget>
+<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+<SelfContained>true</SelfContained>
+<PublishSingleFile>false</PublishSingleFile>
+<PublishTrimmed>false</PublishTrimmed>
+<Nullable>enable</Nullable>
+<ApplicationIcon>Kaskader.ico</ApplicationIcon>
+<AssemblyName>Kaskader</AssemblyName>
+<Version>2.2.0</Version>
+</PropertyGroup>
+<ItemGroup>
+<PackageReference Include="CefSharp.WinForms.NETCore" Version="158.0.70" />
+<None Update="Landscapes.jpg" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+</Project>
+

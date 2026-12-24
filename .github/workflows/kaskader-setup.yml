@@ -1,0 +1,85 @@
+name: Windows setup and theme gallery
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-gaming-installer-2.2]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/kaskader-setup.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64
+        run: |
+          dotnet publish windows/Kaskader.csproj -c Release -r win-x64 --self-contained true -o win-publish
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing failed' }
+          foreach ($file in @('Kaskader.exe','Landscapes.jpg','libcef.dll','CefSharp.BrowserSubprocess.exe')) {
+            if (!(Get-ChildItem win-publish -Filter $file -Recurse)) { throw "Missing $file" }
+          }
+          $notices = New-Item -ItemType Directory -Force win-publish/THIRD-PARTY
+          Get-ChildItem "$env:USERPROFILE/.nuget/packages" -Directory | Where-Object Name -Match 'cefsharp|chromiumembedded|microsoft.netcore.app.runtime.win-x64|windowsdesktop.app.runtime.win-x64' | ForEach-Object {
+            $pkg = $_.Name
+            Get-ChildItem $_.FullName -Recurse -File | Where-Object Name -Match '^(license|notice|third.party)' | ForEach-Object {
+              Copy-Item $_.FullName (Join-Path $notices.FullName ($pkg + '-' + $_.Name)) -Force
+            }
+          }
+          'Kaskader Browser 2.2 test build. Chromium Embedded Framework, CefSharp and .NET. Ctrl+Shift+G toggles Gaming. Click Customize to change the current wallpaper.' | Set-Content win-publish/Readme.txt
+      - name: Build the per-user installer
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler windows/Kaskader.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          Get-FileHash installer/Kaskader-Setup.exe -Algorithm SHA256 | Format-List
+      - name: Check installation, startup and removal
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'KaskaderTest'
+          $setup = Start-Process -FilePath installer/Kaskader-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dir`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installation failed: $($setup.ExitCode)" }
+          foreach ($file in @('Kaskader.exe','Landscapes.jpg','libcef.dll')) {
+            if ((Get-FileHash "win-publish/$file").Hash -ne (Get-FileHash "$dir/$file").Hash) { throw "Installed file mismatch for $file" }
+          }
+          $app = Start-Process -FilePath "$dir/Kaskader.exe" -WorkingDirectory $dir -PassThru
+          $ok = $false
+          try {
+            for ($i=0; $i -lt 25; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Application exited ($($app.ExitCode))" }
+              if ($app.MainWindowTitle -like 'Kaskader Browser 2.2*' -and $app.Responding) { $ok = $true; break }
+            }
+            if (!$ok) { throw "No responsive browser window" }
+            Write-Host "Kaskader main window responded"
+          } finally {
+            if (!$app.HasExited) { $null = $app.CloseMainWindow(); if (!$app.WaitForExit(10000)) { $app.Kill() } }
+          }
+          $remove = Start-Process -FilePath "$dir/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($remove.ExitCode -ne 0 -or (Test-Path "$dir/Kaskader.exe")) { throw 'Removal failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Setup-2.2
+          path: installer/Kaskader-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+      - name: Render new tab pages from clean test profiles
+        run: |
+          $img = Start-Process -FilePath win-publish/Kaskader.exe -ArgumentList '--render-demo' -Wait -PassThru
+          if ($img.ExitCode -ne 0 -or (Get-ChildItem win-publish/Gallery/*.png).Count -ne 16) { throw 'Gallery failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Gallery-2.2
+          path: win-publish/Gallery/*.png
+          if-no-files-found: error

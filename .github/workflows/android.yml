@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android.yml'
+      - 'android/**'
 
 permissions:
   contents: read
@@ -36,11 +37,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Create Android project
+      - name: Prepare Android project
         shell: bash
         run: |
-          mkdir -p kaskader-android/app/src/main/java/com/kaskader/browser
+          cp -r android kaskader-android
           cd kaskader-android
+          mkdir -p app/src/main/res/drawable
           cat > settings.gradle <<'EOF'
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -66,18 +68,22 @@ jobs:
                   applicationId 'com.kaskader.browser'
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '2.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
               }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
-              <application android:label="Kaskader Browser"
+              <application android:label="Kaskader Browser" android:icon="@drawable/kaskader_icon"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
-                  android:usesCleartextTraffic="false">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  android:usesCleartextTraffic="false" android:allowBackup="false">
+                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN"/>
                           <category android:name="android.intent.category.LAUNCHER"/>
@@ -86,94 +92,22 @@ jobs:
               </application>
           </manifest>
           EOF
-          cat > app/src/main/java/com/kaskader/browser/MainActivity.java <<'EOF'
-          package com.kaskader.browser;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.view.inputmethod.EditorInfo;
-          import android.widget.*;
-          import android.webkit.*;
-          import android.graphics.Color;
-          public class MainActivity extends Activity {
-              WebView web;
-              EditText address;
-              @Override public void onCreate(Bundle state) {
-                  super.onCreate(state);
-                  LinearLayout root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.VERTICAL);
-                  root.setBackgroundColor(Color.WHITE);
-                  LinearLayout bar = new LinearLayout(this);
-                  Button back = new Button(this);
-                  back.setText("‹");
-                  bar.addView(back);
-                  Button forward = new Button(this);
-                  forward.setText("›");
-                  bar.addView(forward);
-                  address = new EditText(this);
-                  address.setSingleLine(true);
-                  address.setImeOptions(EditorInfo.IME_ACTION_GO);
-                  address.setText("https://www.google.com");
-                  bar.addView(address, new LinearLayout.LayoutParams(0, -2, 1));
-                  Button go = new Button(this);
-                  go.setText("GO");
-                  bar.addView(go);
-                  root.addView(bar);
-                  web = new WebView(this);
-                  root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-                  setContentView(root);
-                  web.getSettings().setJavaScriptEnabled(true);
-                  web.getSettings().setDomStorageEnabled(true);
-                  web.getSettings().setAllowFileAccess(false);
-                  web.getSettings().setAllowContentAccess(false);
-                  web.setWebViewClient(new WebViewClient() {
-                      @Override public void onPageFinished(WebView view, String url) {
-                          address.setText(url);
-                      }
-                      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                          return !"https".equalsIgnoreCase(request.getUrl().getScheme());
-                      }
-                  });
-                  go.setOnClickListener(v -> navigate());
-                  address.setOnEditorActionListener((v, action, event) -> {
-                      if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
-                          navigate(); return true;
-                      }
-                      return false;
-                  });
-                  back.setOnClickListener(v -> { if (web.canGoBack()) web.goBack(); });
-                  forward.setOnClickListener(v -> { if (web.canGoForward()) web.goForward(); });
-                  web.loadUrl("https://www.google.com");
-              }
-              void navigate() {
-                  String url = address.getText().toString().trim();
-                  if (url.isEmpty()) return;
-                  if (!url.contains("://")) {
-                      if (url.contains(" ") || !url.contains("."))
-                          url = "https://www.google.com/search?q=" + android.net.Uri.encode(url);
-                      else url = "https://" + url;
-                  }
-                  if (!"https".equalsIgnoreCase(android.net.Uri.parse(url).getScheme())) {
-                      Toast.makeText(this, "Numai adrese HTTPS", Toast.LENGTH_SHORT).show();
-                      return;
-                  }
-                  web.loadUrl(url);
-              }
-              @Override public void onBackPressed() {
-                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
-              }
-              @Override protected void onDestroy() {
-                  web.destroy(); super.onDestroy();
-              }
-          }
+          cat > app/src/main/res/drawable/kaskader_icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#142C3B" android:pathData="M22,0 L86,0 Q108,0 108,22 L108,86 Q108,108 86,108 L22,108 Q0,108 0,86 L0,22 Q0,0 22,0 Z"/>
+              <path android:fillColor="#72DFD3" android:pathData="M28,23 L43,23 L43,47 L69,23 L88,23 L56,54 L88,85 L68,85 L43,62 L43,85 L28,85 Z"/>
+              <path android:fillColor="#6FA3E1" android:pathData="M16,91 L92,91 L92,96 L16,96 Z"/>
+          </vector>
           EOF
+          test -f app/src/main/java/com/kaskader/browser/MainActivity.java
       - name: Build APK
         run: |
           cd kaskader-android
           gradle assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk Kaskader-Android-1.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Kaskader-Android-2.0.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kaskader-Android-1.0
-          path: kaskader-android/Kaskader-Android-1.0.apk
+          name: Kaskader-Android-2.0
+          path: kaskader-android/Kaskader-Android-2.0.apk
           if-no-files-found: error

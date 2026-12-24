@@ -84,4 +84,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload 1.0 installer/Kaskader-Setup.exe --clobber
+          gh release upload  --repo $..env: GITHUB_REPOSITORY 1.0 installer/Kaskader-Setup.exe --clobber

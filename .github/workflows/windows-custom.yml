@@ -1,0 +1,79 @@
+name: Build Kaskader Windows 2.1
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-custom.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Prepare CEF project
+        shell: pwsh
+        run: |
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>WinExe</OutputType>
+              <TargetFramework>net8.0-windows</TargetFramework>
+              <UseWindowsForms>true</UseWindowsForms>
+              <PlatformTarget>x64</PlatformTarget>
+              <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+              <SelfContained>true</SelfContained>
+              <PublishSingleFile>false</PublishSingleFile>
+              <PublishTrimmed>false</PublishTrimmed>
+              <Nullable>enable</Nullable>
+              <AssemblyName>Kaskader</AssemblyName>
+              <Version>2.1.0</Version>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="CefSharp.WinForms.NETCore" Version="158.0.70" />
+            </ItemGroup>
+          </Project>
+          '@ | Set-Content windows/Kaskader.csproj
+      - name: Publish portable Windows x64
+        shell: pwsh
+        run: |
+          dotnet publish windows/Kaskader.csproj -c Release -r win-x64 --self-contained true -o Kaskader-Windows-2.1
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          if (!(Test-Path 'Kaskader-Windows-2.1/Kaskader.exe')) { throw 'Executable missing' }
+          if (!(Get-ChildItem Kaskader-Windows-2.1 -Filter libcef.dll -Recurse)) { throw 'CEF runtime missing' }
+          @'
+          Kaskader Browser 2.1 — experimental Windows x64 build
+          Extract the entire archive and run Kaskader.exe from the extracted folder.
+          This package includes .NET and CEF runtime files. Do not move only the executable.
+          This build is unsigned and has not been tested on a physical Windows device.
+          Third-party dependencies: CefSharp (BSD-3-Clause), Chromium Embedded Framework and Chromium.
+          https://github.com/cefsharp/CefSharp/blob/master/LICENSE
+          https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt
+          https://github.com/chromium/chromium/blob/main/LICENSE
+          '@ | Set-Content Kaskader-Windows-2.1/READ-ME.txt
+          $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
+          $licenses = Join-Path (Get-Location) 'Kaskader-Windows-2.1/THIRD-PARTY'
+          New-Item -ItemType Directory -Force $licenses | Out-Null
+          Get-ChildItem $nuget -Directory | Where-Object { $_.Name -match 'cefsharp|chromiumembeddedframework' } | ForEach-Object {
+            $package = $_
+            Get-ChildItem $package.FullName -Recurse -File | Where-Object { $_.Name -match '^(license|licenses|notice|third.party)' } | ForEach-Object {
+              $target = Join-Path $licenses ($package.Name + '-' + $_.Name)
+              Copy-Item $_.FullName $target -Force
+            }
+          }
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Windows-2.1-x64
+          path: Kaskader-Windows-2.1/
+          if-no-files-found: error
+          compression-level: 6

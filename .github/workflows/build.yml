@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -77,3 +77,11 @@ jobs:
         with:
           name: Kaskader-Setup
           path: installer/Kaskader-Setup.exe
+
+      - name: Publish EXE to GitHub Releases
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload 1.0 installer/Kaskader-Setup.exe --clobber

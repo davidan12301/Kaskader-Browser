@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+**/build/
+*.apk
+*.jks
+*.keystore
+local.properties
+checks/
+SHA256SUMS

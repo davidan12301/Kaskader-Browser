@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.kaskader.browser'
+    compileSdk 35
+    defaultConfig {
+        // The previous test APK used a different runner's throwaway certificate.
+        // Keep existing profiles installed until a stable distribution key is available.
+        applicationId 'com.kaskader.browser.beta22'
+        minSdk 24
+        targetSdk 35
+        versionCode 4
+        versionName '2.2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
+        debug { applicationIdSuffix '.dev' }
+    }
+}

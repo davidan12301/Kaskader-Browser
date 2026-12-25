@@ -1,0 +1,9 @@
+<resources>
+    <style name="Kaskader" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101B29</item>
+        <item name="android:statusBarColor">#101B29</item>
+        <item name="android:navigationBarColor">#101B29</item>
+        <item name="android:colorAccent">#54F2CF</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

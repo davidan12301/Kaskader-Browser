@@ -1,40 +1,42 @@
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-$browser = Start-Process -FilePath (Resolve-Path 'Kaskader-Windows-2.1/Kaskader.exe') -PassThru
-function Find-BrowserControl([string]$name) {
-    $condition = [System.Windows.Automation.AndCondition]::new(
-        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $browser.Id),
-        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $name))
-    for ($i=0; $i -lt 20; $i++) {
-        $item = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
-            [System.Windows.Automation.TreeScope]::Descendants, $condition)
-        if ($item) { return $item }
-        Start-Sleep -Milliseconds 500
-    }
-    throw "Missing control $name"
-}
-function Invoke-BrowserControl([string]$name) {
-    $item = Find-BrowserControl $name
-    $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-}
+# Run the published controls on their owning STA, even on headless runners.
+$dir = (Resolve-Path 'Kaskader-Windows-2.1').Path
+$env:KASKADER_TEST_DIR = $dir
+$test = @'
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+$dir = $env:KASKADER_TEST_DIR
+$assembly = [Reflection.Assembly]::LoadFrom((Join-Path $dir 'Kaskader.dll'))
+$type = $assembly.GetType('Kaskader.BrowserWindow', $true)
+$profile = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString()))
+$window = [Activator]::CreateInstance($type, [object[]]@($profile.FullName))
 try {
-    Invoke-BrowserControl '⋮'
-    $null = Find-BrowserControl 'Kaskader ID · Marcaje'
-    # ShowDialog blocks Invoke until the modal closes. Inspect it from the main runspace.
-    $menu = Find-BrowserControl 'Sincronizează marcajele'
-    $pattern = $menu.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-    $activation = Start-ThreadJob -ArgumentList $pattern -ScriptBlock {
-        param($action)
-        $action.Invoke()
-    }
-    $null = Find-BrowserControl 'Combină marcajele'
-    $dialog = Find-BrowserControl 'Kaskader ID'
-    $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-    if (!(Wait-Job $activation -Timeout 10)) { throw 'Dialog did not close' }
-    Receive-Job $activation -ErrorAction Stop
-    $null = Find-BrowserControl '⋮'
+    $window.Show()
+    $menu = $type.GetField('menu', [Reflection.BindingFlags]'Instance,NonPublic').GetValue($window)
+    if ('Kaskader ID · Marcaje' -notin $menu.Items.Text) { throw 'Missing account menu' }
+    $sync = $menu.Items | Where-Object Text -eq 'Sincronizează marcajele'
+    if (!$sync) { throw 'Missing sync action' }
+    $script:verified = $false
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 250
+    $timer.add_Tick({
+        $timer.Stop()
+        $dialog = [System.Windows.Forms.Application]::OpenForms | Where-Object Text -eq 'Kaskader ID'
+        if ($dialog) {
+            $script:verified = 'Combină marcajele' -in $dialog.Controls.Text
+            $dialog.Close()
+        }
+    })
+    $timer.Start()
+    $sync.PerformClick()
+    $timer.Dispose()
+    if (!$script:verified) { throw 'Sync dialog did not show the merge button' }
+    if (!$window.Visible) { throw 'Browser did not return to its home window' }
     Write-Output 'Sync dialog opened and closed.'
 } finally {
-    if (!$browser.HasExited) { Stop-Process -Id $browser.Id }
+    $window.Dispose()
 }
+'@
+$test | Set-Content (Join-Path $env:RUNNER_TEMP 'sync-dialog.ps1')
+pwsh -NoProfile -STA -File (Join-Path $env:RUNNER_TEMP 'sync-dialog.ps1')
+if ($LASTEXITCODE) { throw 'Windows dialog check failed' }

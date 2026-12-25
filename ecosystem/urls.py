@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views, security, sync, communication, catalog
+from . import views, chat_media, security, sync, communication, catalog
 
 urlpatterns = [
+    path("chat/signal/", chat_media.signal),
+    path("chat/media/<int:pk>/", views.chat_attachment),
     path("id/password/", security.password_update),
     path("market/<int:pk>/edit/", catalog.edit),
     path("shorts/<int:pk>/video/", catalog.stream),

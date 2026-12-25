@@ -14,6 +14,25 @@ try {
     $window.Show()
     $menu = $type.GetField('menu', [Reflection.BindingFlags]'Instance,NonPublic').GetValue($window)
     if ('Kaskader ID · Marcaje' -notin $menu.Items.Text) { throw 'Missing account menu' }
+    $launcher = $menu.Items | Where-Object Text -eq "Aplicații Kaskader"
+    if (!$launcher) { throw "Missing launcher" }
+    $script:apps = @()
+    $check = New-Object System.Windows.Forms.Timer
+    $check.Interval = 250
+    $check.add_Tick({
+        $check.Stop()
+        $panel = [System.Windows.Forms.Application]::OpenForms | Where-Object Text -eq "Aplicații Kaskader"
+        if ($panel) {
+            $script:apps = $panel.Controls[0].Controls.Text
+            $panel.Close()
+        }
+    })
+    $check.Start()
+    $launcher.PerformClick()
+    $check.Dispose()
+    foreach ($name in "Hub","Kaskader ID","Browser","Chat","Mail","Drive","Shorts","Market","AI") {
+        if ($name -notin $script:apps) { throw "Missing app $name" }
+    }
     $sync = $menu.Items | Where-Object Text -eq 'Sincronizează marcajele'
     if (!$sync) { throw 'Missing sync action' }
     $script:verified = $false

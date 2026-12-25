@@ -42,6 +42,12 @@ def tap(*names):
 
 launch()
 find("KASKADER")
+tap("Aplicații Kaskader")
+find("Kaskader ID")
+find("Chat")
+snap("launcher")
+adb("shell","input","keyevent","4")
+find("KASKADER")
 tap("Meniu")
 find("Kaskader ID · Marcaje")
 tap("Sincronizează marcajele")

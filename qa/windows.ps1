@@ -21,9 +21,20 @@ function Invoke-BrowserControl([string]$name) {
 try {
     Invoke-BrowserControl '⋮'
     $null = Find-BrowserControl 'Kaskader ID · Marcaje'
-    Invoke-BrowserControl 'Sincronizează marcajele'
+    # ShowDialog blocks Invoke until the modal closes. Inspect it from the main runspace.
+    $menu = Find-BrowserControl 'Sincronizează marcajele'
+    $pattern = $menu.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $activation = Start-ThreadJob -ArgumentList $pattern -ScriptBlock {
+        param($action)
+        $action.Invoke()
+    }
     $null = Find-BrowserControl 'Combină marcajele'
-    Write-Output 'Sync dialog opened.'
+    $dialog = Find-BrowserControl 'Kaskader ID'
+    $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    if (!(Wait-Job $activation -Timeout 10)) { throw 'Dialog did not close' }
+    Receive-Job $activation -ErrorAction Stop
+    $null = Find-BrowserControl '⋮'
+    Write-Output 'Sync dialog opened and closed.'
 } finally {
     if (!$browser.HasExited) { Stop-Process -Id $browser.Id }
 }

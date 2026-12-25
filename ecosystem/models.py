@@ -8,3 +8,19 @@ class Entry(models.Model):
     app = models.CharField(max_length=16)
     body = models.CharField(max_length=4000)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    avatar = models.CharField(max_length=12, default="🌙")
+    recovery = models.CharField(max_length=128, blank=True)
+    factor = models.TextField(blank=True)
+    pending = models.TextField(blank=True)
+    last_step = models.BigIntegerField(default=-1)
+
+
+class Device(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    session = models.OneToOneField("sessions.Session", on_delete=models.CASCADE)
+    browser = models.CharField(max_length=160)
+    created = models.DateTimeField(auto_now_add=True)

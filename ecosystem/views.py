@@ -1,9 +1,9 @@
 from django import forms
-from django.contrib.auth import login, logout
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-from django.core.cache import cache
+from .security import SignIn, limited, sign_in
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
@@ -43,11 +43,9 @@ def account(request, register=False):
     if request.user.is_authenticated:
         return redirect("/")
     data = request.POST if request.method == "POST" else None
-    if data is not None:
-        key = "auth:" + request.META.get("REMOTE_ADDR", "local")
-        if not cache.add(key, 1, 60) and cache.incr(key) > 10:
-            return HttpResponse("Reîncearcă peste un minut.", status=429)
-    form = Registration(data) if register else AuthenticationForm(request, data)
+    if limited(request):
+        return HttpResponse("Reîncearcă peste un minut.", status=429)
+    form = Registration(data) if register else SignIn(request, data)
     if data is not None and form.is_valid():
         if register:
             try:
@@ -58,8 +56,9 @@ def account(request, register=False):
             else:
                 return redirect("/login/")
         else:
-            login(request, form.get_user())
-            return redirect("/")
+            response = sign_in(request, form)
+            if response:
+                return response
     return render(request, "hub.html", {"form": form, "register": register})
 
 

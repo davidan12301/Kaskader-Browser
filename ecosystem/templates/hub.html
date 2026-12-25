@@ -15,9 +15,10 @@ button{background:#82e4cd;color:#10212a;cursor:pointer} .errorlist{color:#ffafa8
 article div{white-space:pre-wrap}
 </style>
 <nav><a href="/">Kaskader Hub</a>
-{% if user.is_authenticated %}{{ user.username }}
+{% if user.is_authenticated %}<a href="/id/">Kaskader ID · {{ user.username }}</a>
 <form action="/logout/" method="post">{% csrf_token %}<button>Deconectare</button></form>{% endif %}</nav>
 <main>
+{% block content %}
 {% if apps %}
 <h1>Aplicații</h1>
 <section>{% for slug, info in apps.items %}<a href="/apps/{{ slug }}/"><strong>{{ info.0 }}</strong><small>{{ info.1 }}</small></a>{% endfor %}</section>
@@ -32,6 +33,6 @@ article div{white-space:pre-wrap}
 {% else %}
 <h1>Kaskader ID</h1>
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if register %}Creează cont{% else %}Autentificare{% endif %}</button></form>
-<p>{% if register %}<a href="/login/">Am deja cont</a>{% else %}<a href="/register/">Creează un cont</a>{% endif %}</p>
+<p><a href="/recover/">Recuperează parola</a></p><p>{% if register %}<a href="/login/">Am deja cont</a>{% else %}<a href="/register/">Creează un cont</a>{% endif %}</p>
 {% endif %}
-</main></html>
+{% endblock %}</main></html>

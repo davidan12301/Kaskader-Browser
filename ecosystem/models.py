@@ -11,6 +11,7 @@ class Entry(models.Model):
 
 
 class Profile(models.Model):
+    pinned_apps = models.JSONField(default=list, blank=True)
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     avatar = models.CharField(max_length=12, default="🌙")
     recovery = models.CharField(max_length=128, blank=True)

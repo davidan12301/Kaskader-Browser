@@ -63,7 +63,7 @@ def devices(user):
 
 
 @transaction.atomic
-def sign_in(request, form):
+def sign_in(request, form, target):
     user = form.get_user()
     profile, _ = Profile.objects.get_or_create(user=user)
     if not consume(profile, form.cleaned_data["otp"]):
@@ -71,7 +71,7 @@ def sign_in(request, form):
         return None
     login(request, user)
     track(request, user)
-    return redirect("/")
+    return redirect(target)
 
 
 def track(request, user):

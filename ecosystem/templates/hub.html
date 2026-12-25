@@ -59,6 +59,6 @@
 {% else %}
 <h1>Kaskader ID</h1>
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if register %}Creează cont{% else %}Autentificare{% endif %}</button></form>
-<p><a href="/recover/">Recuperează parola</a></p><p>{% if register %}<a href="/login/">Am deja cont</a>{% else %}<a href="/register/">Creează un cont</a>{% endif %}</p>
+<p><a href="/recover/">Recuperează parola</a></p><p>{% if register %}<a href="/login/{{ suffix }}">Am deja cont</a>{% else %}<a href="/register/{{ suffix }}">Creează un cont</a>{% endif %}</p>
 {% endif %}
 {% endblock %}</main></html>

@@ -38,7 +38,7 @@ public sealed class Profile
     public int Theme { get; set; } = 0;
     public string LastClosed { get; set; } = "";
 }
-internal sealed class BrowserWindow : Form
+internal sealed partial class BrowserWindow : Form
 {
     private readonly Color bg = Color.FromArgb(16,27,41), panel = Color.FromArgb(35,55,71), ink = Color.FromArgb(240,248,250), accent = Color.FromArgb(114,223,211);
     private readonly string[] themes = { "Ocean", "Amurg", "Pădure", "Gheață", "Cobalt", "Nisip", "Grafit" };
@@ -70,6 +70,8 @@ internal sealed class BrowserWindow : Form
         bar.Controls.Add(Button("↵",()=>Submit(address.Text)),6,0);bar.Controls.Add(Button("★",()=>Bookmark()),7,0);var m=Button("⋮",()=>menu.Show(Cursor.Position));bar.Controls.Add(m,8,0);layout.Controls.Add(bar,0,0);layout.Controls.Add(tabs,0,1);
         tabs.SelectedIndexChanged+=(s,e)=>{if(tabs.SelectedTab!=null){address.Text=Current.Home?"":Current.Url;}};
         tabs.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Middle)for(int i=0;i<tabs.TabCount;i++)if(tabs.GetTabRect(i).Contains(e.Location)){ClosePage(tabs.TabPages[i]);break;}};
+        AddMenu("Kaskader ID · Marcaje", () => Open(IdOrigin + "/apps/browser/"));
+        AddMenu("Sincronizează marcajele", SyncBookmarks);
         AddMenu("Filă nouă",()=>NewTab());AddMenu("Închide fila",()=>ClosePage(tabs.SelectedTab!));AddMenu("Redeschide ultima filă",()=>Reopen());AddMenu("Marcaje",()=>Entries(data.Bookmarks,"Marcaje"));AddMenu("Istoric",()=>Entries(data.History,"Istoric"));AddMenu("Descărcări",()=>ShowDownloads());AddMenu("Personalizare",()=>Settings());AddMenu("Instrumente",()=>Widgets());AddMenu("Mod compact",()=>Compact());AddMenu("Despre",()=>MessageBox.Show("Kaskader 2.1\nBrowser experimental bazat pe CEF / CefSharp.","Kaskader"));
         clock.Tick+=(s,e)=>{if(!statusClock.IsDisposed)statusClock.Text=DateTime.Now.ToString("HH:mm:ss");};clock.Start();NewTab();
     }

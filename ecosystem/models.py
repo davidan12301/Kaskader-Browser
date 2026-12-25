@@ -24,3 +24,5 @@ class Device(models.Model):
     session = models.OneToOneField("sessions.Session", on_delete=models.CASCADE)
     browser = models.CharField(max_length=160)
     created = models.DateTimeField(auto_now_add=True)
+    sync_digest = models.CharField(max_length=64, blank=True, db_index=True)
+    sync_until = models.DateTimeField(null=True)

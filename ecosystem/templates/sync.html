@@ -1,0 +1,8 @@
+{% extends "hub.html" %}
+{% block content %}
+<h1>Sincronizare marcaje</h1>
+<p>În meniul Kaskader Browser alege „Sincronizează marcajele”. Folosește codul numai pe propriul dispozitiv. Permite citirea și adăugarea marcajelor HTTPS pentru {{ user.username }}.</p>
+<article><code style="user-select:all">{{ code }}</code></article>
+<p>Valabil două minute pentru un singur transfer. Deconectarea îl anulează.</p>
+<a href="/apps/browser/">Înapoi la marcaje</a>
+{% endblock %}

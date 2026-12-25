@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views, security
+from . import views, security, sync
 
 urlpatterns = [
+    path("sync/code/", sync.issue),
+    path("sync/merge/", sync.merge),
     path("id/", security.settings_page),
     path("id/revoke/<int:pk>/", security.revoke),
     path("recover/", security.recover),

@@ -24,6 +24,9 @@ article div{white-space:pre-wrap}
 <section>{% for slug, info in apps.items %}<a href="/apps/{{ slug }}/"><strong>{{ info.0 }}</strong><small>{{ info.1 }}</small></a>{% endfor %}</section>
 {% elif title %}
 <h1>{{ title }}</h1>
+{% if app == "browser" %}
+<form method="post" action="/sync/code/">{% csrf_token %}<button>Generează cod de sincronizare</button></form>
+{% endif %}
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if app == "chat" %}Trimite{% elif app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button></form>
 <h2>Ultimele 50 de înregistrări</h2>
 {% for item in entries %}

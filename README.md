@@ -62,3 +62,9 @@ Sincronizarea este manuală și aditivă. Folosește date fictive, un profil sep
 4. Pentru verificare adaugă câte un marcaj diferit pe fiecare dispozitiv. Sincronizează în ordinea Windows, Android, Windows cu un cod nou de fiecare dată. Ambele liste trebuie să conțină cele două adrese o singură dată. Testează și fără conexiune. La final rulează `adb reverse --remove tcp:8443` și oprește serverul.
 
 Codul autorizează citirea și adăugarea adreselor din cont timp de două minute. Numai ultimul cod din fiecare sesiune este valabil. POST /sync/merge/ primește un tablou JSON de adrese și codul Bearer. Cookie-urile nu acordă acces. Cererile invalide primesc 400, codurile invalide 403, iar depășirea limitei de 100 de adrese distincte 409. Sunt acceptate adrese HTTPS fără credențiale de cel mult 2000 de caractere. Titlurile existente rămân locale, iar marcajele importate folosesc adresa ca titlu. Ștergerile nu se propagă. Copiile locale rămân după logout și pot fi încărcate în alt cont dacă refolosești profilul. La o eroare de rețea transferul către server poate fi deja salvat. Repetarea transferului deduplică adresele identice.
+
+#### Verificări automate
+
+Cu mediul Python activ și OpenSSL instalat, rulează `python -m qa.https_sync` din rădăcina proiectului, cu portul 8443 liber și fără `KASKADER_LOCAL_HTTP=1`. Testul folosește o bază temporară, certificat local temporar și două sesiuni HTTP independente. Verifică autentificarea cu CSRF, generarea codurilor și trei transferuri HTTPS.
+
+Rulările manuale ale fluxurilor Android și Windows din GitHub Actions verifică separat meniul nativ și deschiderea dialogului. Pe Android se verifică și că anularea lasă lista locală goală pe emulatorul nou. Verificarea integrală cu două dispozitive fizice urmează pașii de mai sus.

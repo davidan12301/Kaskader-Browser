@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from .communication import MIB
+from .community import clips_for, published
 from .models import Entry, StoredFile
 
 
@@ -117,6 +118,12 @@ def catalog(request, app, title, entries):
             )
     elif app == "shorts":
         form = Clip(data, request.FILES or None)
+        if request.GET.get("community"):
+            entries = published().filter(app="shorts")
+        elif request.user.is_staff and request.GET.get("review"):
+            entries = clips_for(request.user).exclude(publication="private").annotate(
+                flags=Count("reports")
+            ).filter(Q(publication="pending") | Q(hidden=True) | Q(flags__gt=0))
         entries = entries.select_related("storedfile").defer("storedfile__data")
     else:
         original = entries.filter(pk=int(request.GET["reuse"])).first() if re.fullmatch(r"[0-9]{1,18}", request.GET.get("reuse", "")) else None
@@ -189,7 +196,7 @@ def change(request, app, pk):
 @login_required
 @require_GET
 def stream(request, pk):
-    clip = get_object_or_404(StoredFile, entry_id=pk, entry__owner=request.user, entry__app="shorts")
+    clip = get_object_or_404(StoredFile, entry_id=pk, entry__in=clips_for(request.user))
     size = clip.size
     start, end = 0, size - 1
     partial = request.headers.get("Range")

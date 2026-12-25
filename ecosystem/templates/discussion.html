@@ -1,0 +1,39 @@
+{% extends "hub.html" %}
+{% block styles %}
+video{width:100%;max-height:60vh} .social{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+{% endblock %}
+{% block content %}
+<a href="/apps/{{ item.app }}/{% if item.app == 'shorts' %}?community=1{% endif %}">← {{ item.app|capfirst }}</a>
+<h1>{{ item.subject|default:item.app|capfirst }}</h1>
+<a href="/members/{{ item.owner }}/">@{{ item.owner }}</a> · {{ item.created }}
+{% if item.app == "shorts" %}
+<video controls preload="none" playsinline src="/shorts/{{ item.pk }}/video/"></video>
+{% else %}
+<article><div>{{ item.body }}</div>{% if item.price != None %}<strong>{{ item.price }} lei</strong>{% endif %}</article>
+<p>Evaluarea anunțului · {% if stats.total %}{{ stats.average|floatformat:1 }} / 5 ({{ stats.total }}){% else %}Fără evaluări{% endif %}</p>
+{% if user != item.owner %}
+<form method="post">{% csrf_token %}
+<label>Nota ta <select name="score" required><option value="">Alege</option>
+{% for digit in "12345" %}<option {% if my_rating.score|stringformat:"s" == digit %}selected{% endif %}>{{ digit }}</option>{% endfor %}</select></label>
+<button name="action" value="rate">Salvează nota</button></form>
+{% endif %}
+{% endif %}
+<form class="social" method="post">{% csrf_token %}
+{% if liked %}<button name="action" value="unlike">Retrage aprecierea</button>{% else %}<button name="action" value="like">Apreciază</button>{% endif %}
+<span>Aprecieri · {{ item.likes.count }}</span>
+{% if user != item.owner %}<button name="action" value="report">Raportează</button>{% endif %}
+</form>
+<h2>Comentarii · {{ entries.paginator.count }}</h2>
+<form method="post">{% csrf_token %}
+<label>Comentariu vizibil membrilor<textarea name="body" maxlength="600" required></textarea></label>
+<button name="action" value="comment">Publică comentariul</button></form>
+{% include "pagination.html" %}
+{% for comment in entries %}
+<article><a href="/members/{{ comment.author }}/">@{{ comment.author }}</a> · {{ comment.created }}
+<div>{{ comment.body }}</div>
+{% if user == comment.author or user.is_staff %}
+<form method="post">{% csrf_token %}<input type="hidden" name="comment" value="{{ comment.pk }}">
+<button name="action" value="remove">Șterge comentariul</button></form>
+{% endif %}</article>
+{% endfor %}
+{% endblock %}

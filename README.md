@@ -91,7 +91,7 @@ Folosește exclusiv date fictive. SQLite stochează conținutul în clar, fără
 
 Rulează `python -m django migrate` pentru migrarea 0006 și `python -m django test ecosystem` pentru teste. Datele deja salvate rămân disponibile. Cele trei module permit căutare și afișează 12 rezultate pe pagină.
 
-**Shorts** păstrează colecțiile în contul proprietarului. Completează opțional numele colecției și alege un link sau un clip WebM. Clipurile au o limită de 5 MiB fiecare și 20 MiB cumulat pe cont, separat de cota Drive. Redarea acceptă cereri HTTP Range. Verificarea antetului WebM este preliminară. Folosește doar fișiere proprii de test. Nu există transcodare, scanare antivirus sau distribuire publică.
+**Shorts** păstrează colecțiile în contul proprietarului. Completează opțional numele colecției și alege un link sau un clip WebM. Clipurile sunt private implicit și pot fi propuse comunității conform etapei 14. Clipurile au o limită de 5 MiB fiecare și 20 MiB cumulat pe cont, separat de cota Drive. Redarea acceptă cereri HTTP Range. Verificarea antetului WebM este preliminară. Folosește doar fișiere proprii de test. Nu există transcodare, scanare antivirus sau acces anonim.
 
 **Market** afișează anunțurile membrilor și prețul opțional în lei. Proprietarul poate edita și șterge. Alți membri pot raporta un anunț o singură dată până la soluționare. Conturile Django cu is_staff pot vedea coada de moderare, ascunde anunțuri, respinge raportări sau restabili anunțuri. Proprietarul vede în continuare propriul anunț ascuns. Editarea nu îl republică. Nu există procesare de plăți.
 
@@ -147,3 +147,14 @@ Folosește un bucket privat de test cu acces public blocat și o identitate AWS 
 Bifează opțiunea S3 pentru fiecare fișier nou. Serverul criptează conținutul înainte de transfer și îl decriptează numai după verificarea proprietarului. SQLite păstrează numele, dimensiunea și identificatorii obiectului. Fișierele existente rămân locale. Cota de 10 MiB se aplică împreună ambelor destinații. Nu există migrare automată sau fallback local la eroare.
 
 Ștergerea respectă politica de versiuni și retenție a bucketului. Operațiile S3 și SQLite nu sunt atomice împreună. Verifică eventualele obiecte orfane după întreruperi sau ștergerea conturilor. Testele folosesc transport SMTP simulat și răspunsuri S3 simulate, fără acces la conturi externe.
+
+### Etapa 14 · Comunitatea Shorts și Market
+
+Aplică migrarea 0008 cu `python -m django migrate`. Toate clipurile existente rămân private. Accesul la comunitate necesită autentificare.
+
+- **Profil**. Din Shorts sau Market, deschide „Profilul meu în comunitate”. Membrii pot vedea identificatorul, avatarul, descrierea opțională de maximum 240 de caractere și publicațiile vizibile. Datele de securitate și activitatea privată din Hub rămân separate.
+- **Shorts**. Selectează „Distribuie în comunitate” pentru un WebM propriu și confirmă trimiterea la verificare. Linkurile externe rămân private. Un alt cont cu rol staff poate aproba sau respinge clipul în Moderare. După aprobare, membrii pot vedea și descărca materialul, inclusiv numele fișierului și al colecției. Retragerea oprește accesul celorlalți la server, fără a șterge eventualele copii deja descărcate. Comentariile și aprecierile redevin vizibile la republicare.
+- **Discuții**. Membrii pot aprecia sau retrage aprecierea, publica un comentariu de maximum 600 de caractere și raporta publicația. Autorii comentariilor și moderatorii le pot șterge. Moderatorii pot ascunde și restabili publicații.
+- **Market**. Fiecare membru poate modifica propria notă de la 1 la 5 pentru un anunț al altui membru. Media și numărul de note evaluează anunțul. Nu există verificare a achizițiilor.
+
+Folosește numai materiale de test de încredere. Aprobarea manuală nu validează siguranța tehnică a fișierelor. Verifică fluxul cu trei conturi distincte (autor, moderator, cititor) și rulează `python -m django test ecosystem`.

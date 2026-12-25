@@ -1,8 +1,11 @@
 from django.urls import path
 
-from . import views, integrations, chat_media, security, sync, communication, catalog
+from . import views, community, integrations, chat_media, security, sync, communication, catalog
 
 urlpatterns = [
+    path("members/<str:username>/", community.member),
+    path("discussion/<int:pk>/", community.discussion),
+    path("shorts/<int:pk>/publication/", community.publication),
     path("mail/<int:pk>/external/", integrations.external_mail),
     path("chat/signal/", chat_media.signal),
     path("chat/media/<int:pk>/", views.chat_attachment),

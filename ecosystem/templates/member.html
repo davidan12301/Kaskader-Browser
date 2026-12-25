@@ -1,0 +1,18 @@
+{% extends "hub.html" %}
+{% block content %}
+<a href="/apps/shorts/?community=1">Shorts</a> · <a href="/apps/market/">Market</a>
+<h1>{{ member.profile.avatar|default:"🌙" }} @{{ member.username }}</h1>
+<p>{{ member.profile.bio }}</p>
+{% if member == user %}
+<details><summary>Editează descrierea vizibilă membrilor</summary>
+<form method="post">{% csrf_token %}
+<label>Despre mine<textarea name="bio" maxlength="240">{{ member.profile.bio }}</textarea></label>
+<button>Salvează descrierea</button></form></details>
+{% endif %}
+<h2>Publicații vizibile membrilor</h2>
+{% include "pagination.html" %}
+{% for item in entries %}
+<article><small>{{ item.app|capfirst }} · {{ item.created }}</small>
+<a href="/discussion/{{ item.pk }}/">{{ item.subject|default:item.body|truncatechars:100 }}</a></article>
+{% empty %}Nicio publicație.{% endfor %}
+{% endblock %}

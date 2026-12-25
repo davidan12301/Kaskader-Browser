@@ -51,3 +51,14 @@ Comenzile de generare a cheilor sunt pentru prima instalare pe o bază de test n
 4. Deconectează individual celelalte sesiuni din /id/. Numele browserului este raportat de client și poate fi inexact. Rulează periodic `python -m django clearsessions` pentru eliminarea sesiunilor expirate.
 
 Funcțiile sunt locale. Înainte de integrarea altor căi de autentificare, aplică aceeași verificare 2FA la fiecare intrare. Testele acoperă fluxurile web Django.
+
+### Etapa 3 · Marcaje între Windows și Android
+
+Sincronizarea este manuală și aditivă. Folosește date fictive, un profil separat pentru fiecare cont și doar dispozitive de test proprii. Browserul funcționează și fără cont.
+
+1. Instalează dependențele, configurează cheile persistente și aplică migrațiile de mai sus. Pentru acest test folosește HTTPS. Configurează `KASKADER_CERT` și `KASKADER_CERT_KEY` cu căile absolute către certificatul TLS pentru localhost și cheia lui, păstrate în afara repository-ului. Certificatul trebuie să fie acceptat de Windows și de sistemul Android de test. Nu dezactiva verificarea TLS.
+2. Rulează `python -m ecosystem.local_tls` pe PC. Serverul ascultă exclusiv la 127.0.0.1 pe portul 8443. Pentru emulatorul Android conectat prin ADB rulează `adb reverse tcp:8443 tcp:8443`. O autoritate instalată doar în profilul utilizatorului Android poate fi refuzată de aplicație. Folosește o imagine de test cu autoritatea de test în magazinul de sistem.
+3. În meniul fiecărui client deschide **Kaskader ID · Marcaje**. Autentifică-te, apoi deschide Browser din Hub. Generează un cod și copiază-l în **Sincronizează marcajele**. Verifică înainte lista locală, inclusiv parametrii și fragmentele URL care pot conține informații private. Șterge codul din clipboard după utilizare.
+4. Pentru verificare adaugă câte un marcaj diferit pe fiecare dispozitiv. Sincronizează în ordinea Windows, Android, Windows cu un cod nou de fiecare dată. Ambele liste trebuie să conțină cele două adrese o singură dată. Testează și fără conexiune. La final rulează `adb reverse --remove tcp:8443` și oprește serverul.
+
+Codul autorizează citirea și adăugarea adreselor din cont timp de două minute. Numai ultimul cod din fiecare sesiune este valabil. POST /sync/merge/ primește un tablou JSON de adrese și codul Bearer. Cookie-urile nu acordă acces. Cererile invalide primesc 400, codurile invalide 403, iar depășirea limitei de 100 de adrese distincte 409. Sunt acceptate adrese HTTPS fără credențiale de cel mult 2000 de caractere. Titlurile existente rămân locale, iar marcajele importate folosesc adresa ca titlu. Ștergerile nu se propagă. Copiile locale rămân după logout și pot fi încărcate în alt cont dacă refolosești profilul. La o eroare de rețea transferul către server poate fi deja salvat. Repetarea transferului deduplică adresele identice.

@@ -112,3 +112,15 @@ Pe Windows alege „Aplicații” din pagina de start sau „Aplicații Kaskader
 Folosește serverul HTTPS de test și configurarea Android din etapa 3. Adresa rămâne fixă la https://localhost:8443. Autentificarea web și 2FA se desfășoară în fila aplicației. După autentificare revii la destinația aleasă inclusiv dacă ai creat între timp un cont. Revenirea acceptă doar cele nouă căi interne exacte. Navigarea obișnuită funcționează în continuare fără cont sau server local. Sincronizarea marcajelor se declanșează separat, manual.
 
 Testele din `python -m django test ecosystem` verifică rutele și revenirea după autentificare. Fluxurile manuale Windows și Android din GitHub Actions verifică deschiderea și închiderea panoului și a dialogului de sincronizare. Pentru verificarea integrală pe dispozitiv, deschide Chat din panou, autentifică-te și confirmă că fila anterioară a rămas deschisă.
+
+### Etapa 12 · Fotografii, mesaje vocale și apeluri web
+
+Reinstalează dependențele cu `pip install -r ecosystem/requirements.txt` pentru Pillow. Nu sunt necesare migrații noi. Deschide Chat în două sesiuni de browser cu conturi diferite, pe HTTPS sau localhost.
+
+- **Atașamente**. Alege un destinatar sau grup. Poți trimite text, o fotografie JPEG/PNG de cel mult 12 megapixeli sau un mesaj vocal WebM Opus. Limita este de 4 MiB la încărcare și 20 MiB per expeditor, separat de Drive. Fotografiile sunt recodificate în JPEG la maximum 1920 px pe latura lungă. Verificarea audio este preliminară. Folosește doar fișiere de test de încredere.
+- **Voce**. Apasă „Înregistrează voce”, permite accesul la microfon și oprește înregistrarea în cel mult 60 de secunde. Ascultă previzualizarea și apasă „Trimite”. Înregistrarea nu se trimite automat.
+- **Apel direct**. Completează destinatarul și alege audio sau video. Celălalt participant trebuie să aibă Chat deschis și să accepte explicit. Browserul solicită permisiuni pentru microfon și, la video, cameră. Închiderea filei sau navigarea întrerupe apelul. Permisiunile web sunt limitate la pagina Chat. Aplicațiile native pot impune restricții suplimentare.
+
+WebRTC folosește conexiuni directe, fără STUN sau TURN extern. Participanții pot afla adrese IP. Rețelele restrictive pot împiedica apelurile. Semnalizarea funcționează într-un singur proces Django. Ofertele expiră după un minut, apelurile după 30 de minute. Datele de semnalizare expirate se elimină la următoarea cerere. Serverul nu înregistrează fluxurile apelurilor. Atașamentele rămân stocate necriptat în SQLite. Nu există notificări de apel în fundal.
+
+Rulează `python -m django test ecosystem` pentru verificările de acces și izolare. Fluxul „Chat media checks” verifică în Chromium două sesiuni cu dispozitive simulate, inclusiv primirea unei înregistrări, conectarea video, recepția cadrelor, apelul audio și închiderea ambelor apeluri.

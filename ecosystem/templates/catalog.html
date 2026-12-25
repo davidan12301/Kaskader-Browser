@@ -1,0 +1,72 @@
+{% extends "hub.html" %}
+{% block styles %}
+summary{cursor:pointer;color:#82e4cd;padding:.7rem 0}
+video{display:block;width:100%;max-height:65vh;background:#080f17;border-radius:12px;margin:.8rem auto}
+.actions{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.actions input{flex:1;min-width:10rem}
+input[type=checkbox]{width:auto}
+button.secondary{background:#314a62;color:white}
+button.danger{background:#702f41;color:white}
+.result{border-left:3px solid #82e4cd;white-space:pre-wrap}
+{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if app == "shorts" %}
+<p>Colecții personale · 5 MiB per clip, 20 MiB în total. Linkurile se deschid separat.</p>
+{% elif app == "market" %}
+<div class="actions"><a href="?">Toate anunțurile</a><a href="?mine=1">Anunțurile mele</a>
+{% if user.is_staff %}<a href="?review=1">Moderare</a>{% endif %}</div>
+{% else %}
+<p>Rezumatul local selectează până la trei propoziții. Doar salvarea explicită adaugă textul în bibliotecă.</p>
+{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_div }}
+{% if app == "ai" %}
+<div class="actions"><button name="action" value="summary">Rezumă local</button>
+<button class="secondary" name="action" value="save">Salvează textul</button></div>
+{% if model %}
+<label><input type="checkbox" name="consent" value="yes"> Permit trimiterea acestui text la {{ model }} prin Ollama pe server</label>
+<button name="action" value="generate">Generează răspuns</button>
+{% endif %}
+{% else %}<button>{% if app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button>{% endif %}
+</form>
+{% if result %}<h2>Rezultat</h2><article class="result">{{ result }}</article>{% endif %}
+<form class="actions" method="get"><input name="q" aria-label="Caută" placeholder="Caută în {{ title }}" value="{{ query }}" maxlength="120">
+<button class="secondary">Caută</button></form>
+{% include "pagination.html" %}
+{% for item in entries %}
+<article>
+{% if item.subject %}<h2>{{ item.subject }}</h2>{% endif %}
+<small>{{ item.owner }} · {{ item.created }}</small>
+{% if app == "shorts" %}
+{% if item.storedfile %}
+<video controls playsinline preload="none" src="/shorts/{{ item.pk }}/video/" aria-label="{{ item.body }}"></video>
+<small>{{ item.body }} · {{ item.storedfile.size|filesizeformat }}</small>
+{% else %}<a href="{{ item.body }}" rel="noreferrer noopener" target="_blank">{{ item.body }}</a>{% endif %}
+{% else %}
+<div>{{ item.body }}</div>
+{% endif %}
+{% if app == "market" %}
+{% if item.price != None %}<p><strong>{{ item.price }} lei</strong></p>{% endif %}
+{% if item.hidden %}<p>Ascuns de moderator</p>{% endif %}
+{% if user.is_staff %}
+<form method="post" action="/apps/market/{{ item.pk }}/change/">{% csrf_token %}
+<p>Raportări · {{ item.flags }}</p>
+{% if item.hidden %}<button name="action" value="restore">Restabilește</button>
+{% else %}<button name="action" value="hide">Ascunde</button>
+{% if item.flags %}<button name="action" value="dismiss">Respinge raportările</button>{% endif %}{% endif %}
+</form>
+{% endif %}
+{% if item.owner_id == user.pk %}
+<a href="/market/{{ item.pk }}/edit/">Editează anunțul</a>
+{% elif not item.hidden %}
+<form method="post" action="/apps/market/{{ item.pk }}/change/">{% csrf_token %}
+<button class="secondary" name="action" value="report">Raportează</button></form>
+{% endif %}
+{% elif app == "ai" %}<a href="?reuse={{ item.pk }}">Reutilizează</a>{% endif %}
+{% if item.owner_id == user.pk %}
+<details><summary>Șterge</summary><form method="post" action="/apps/{{ app }}/{{ item.pk }}/change/">{% csrf_token %}
+<button class="danger" name="action" value="delete">Confirmă ștergerea</button></form></details>
+{% endif %}
+</article>
+{% empty %}<p>Nu există rezultate.</p>{% endfor %}
+{% endblock %}

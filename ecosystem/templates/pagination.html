@@ -1,7 +1,7 @@
 {% if entries.has_other_pages %}
 <nav aria-label="Pagini">
-{% if entries.has_previous %}<a href="?page={{ entries.previous_page_number }}">Mai noi</a>{% endif %}
+{% if entries.has_previous %}<a href="{% if filters %}{% querystring filters page=entries.previous_page_number %}{% else %}?page={{ entries.previous_page_number }}{% endif %}">Mai noi</a>{% endif %}
 <span>{{ entries.number }} / {{ entries.paginator.num_pages }}</span>
-{% if entries.has_next %}<a href="?page={{ entries.next_page_number }}">Mai vechi</a>{% endif %}
+{% if entries.has_next %}<a href="{% if filters %}{% querystring filters page=entries.next_page_number %}{% else %}?page={{ entries.next_page_number }}{% endif %}">Mai vechi</a>{% endif %}
 </nav>
 {% endif %}

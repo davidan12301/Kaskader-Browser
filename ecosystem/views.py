@@ -1,6 +1,6 @@
 import secrets
 
-from . import communication
+from . import communication, catalog
 from django import forms
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -22,9 +22,9 @@ APPS = {
     "chat": ("Chat", "Mesaje directe și grupuri"),
     "mail": ("Mail", "Poștă internă și ciorne"),
     "drive": ("Drive", "Documente și fișiere"),
-    "shorts": ("Shorts", "Link video privat"),
+    "shorts": ("Shorts", "Clipuri și colecții"),
     "market": ("Market", "Anunț vizibil tuturor membrilor"),
-    "ai": ("AI", "Instrucțiune privată salvată"),
+    "ai": ("AI", "Rezumate și instrucțiuni"),
 }
 
 
@@ -36,6 +36,8 @@ def private(get_response):
         response["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'"
         )
+        if request.path == "/apps/shorts/":
+            response["Content-Security-Policy"] += "; media-src 'self'"
         if request.path == "/apps/chat/":
             response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'; connect-src 'self'"
         return response
@@ -79,7 +81,7 @@ def sign_out(request):
 def visible_entries(user):
     return Entry.objects.filter(app__in=APPS).filter(
         Q(owner=user) | Q(app__in=["chat", "mail"], recipient=user)
-        | Q(app="chat", room__in=user.chat_rooms.all()) | Q(app="market")
+        | Q(app="chat", room__in=user.chat_rooms.all()) | Q(app="market", hidden=False)
     )
 
 
@@ -124,6 +126,8 @@ def workspace(request, app):
     title, label = APPS[app]
     form = forms.Form(request.POST if request.method == "POST" else None)
     entries = visible_entries(request.user).filter(app=app)
+    if app in ("market", "shorts", "ai"):
+        return catalog.catalog(request, app, title, entries)
     if app == "chat":
         form = communication.ChatForm(request.user, request.POST if request.method == "POST" else None)
         if form.is_valid():
@@ -138,7 +142,7 @@ def workspace(request, app):
         })
     if app == "mail":
         form.fields["subject"] = forms.CharField(max_length=120, label="Subiect", required=False)
-    if app in ("browser", "shorts"):
+    if app == "browser":
         form.fields["body"] = forms.URLField(label=label, assume_scheme="https", max_length=2000)
     else:
         form.fields["body"] = forms.CharField(label={"mail": "Mesaj", "drive": "Document text privat"}.get(app, label), widget=forms.Textarea, max_length=4000)

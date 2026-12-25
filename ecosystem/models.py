@@ -3,6 +3,9 @@ from django.db import models
 
 
 class Entry(models.Model):
+    hidden = models.BooleanField(default=False)
+    reports = models.ManyToManyField(User, related_name="reported_listings", blank=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     room = models.ForeignKey("Room", null=True, on_delete=models.CASCADE)
     subject = models.CharField(max_length=120, blank=True)
     read_by = models.ManyToManyField(User, related_name="read_messages")

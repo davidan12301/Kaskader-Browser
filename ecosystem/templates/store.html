@@ -45,21 +45,25 @@ window.addEventListener("appinstalled", () => {
     document.getElementById("install-note").textContent = "Aplicația web a fost instalată.";
 });
 </script>
-{% if product.slug == "browser" %}
-<h2>Descărcări pentru testare</h2>
+<h2 id="downloads">Descărcări pentru testare</h2>
+{% if product.slug != "browser" %}
+<p>Pachet comun cu 9 lansatoare. Alege fișierul pentru Kaskader {{ product.name }} după extragere. Aplicația se deschide în browserul implicit și necesită serverul de test la <code>https://localhost:8443</code>.</p>
+<p><a href="/market/{{ product.slug }}/windows.zip" download>Descarcă doar scurtătura Windows pentru {{ product.name }} (.zip)</a> · fără cont GitHub</p>
+{% endif %}
 <p>Versiuni experimentale, fără actualizări automate. Arhivele ZIP din GitHub Actions necesită autentificare GitHub. Compară SHA-256 al arhivei înainte de extragere.</p>
 <div class="shelf">
 {% for package in packages %}
 <article>
 <small>TEST · {{ package.size|filesizeformat }}</small><h3>{{ package.label }}</h3>
 <p>{{ package.note }}</p>
+{% if package.apps %}<p>Fișier · <code>{% if package.platform == "android" %}Kaskader-{{ product.name }}.apk{% else %}Kaskader {{ product.name }}.url{% endif %}</code></p>{% endif %}
+<small>Expiră la {{ package.expiry|date:"d.m.Y" }}</small>
 <a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}/artifacts/{{ package.artifact }}" rel="noreferrer">Descarcă ZIP din GitHub ↗</a>
 <details><summary>Verifică arhiva</summary><code>{{ package.digest }}</code>
 <p><a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}">Rezultatele testelor</a></p></details>
 </article>
-{% empty %}<p>Nu există arhive de test disponibile.</p>{% endfor %}
+{% empty %}<p>Nu există arhive GitHub de test disponibile.</p>{% endfor %}
 </div>
-{% endif %}
 <h2>Previzualizare web</h2>
 <img loading="lazy" style="display:block;width:100%;border-radius:16px" alt="Interfața web Kaskader {{ product.name }} cu date demonstrative" src="/market/{{ product.slug }}/preview.jpg">
 <h2>Recenzii · {{ stats.total }}{% if stats.total %} · {{ stats.mean|floatformat:1 }} / 5{% endif %}</h2>
@@ -74,7 +78,7 @@ window.addEventListener("appinstalled", () => {
 <section class="hero">
 <small>APLICAȚII OFICIALE</small>
 <h1>Kaskader Market</h1>
-<p>Descoperă aplicațiile Kaskader și descarcă versiunile de test ale browserului.</p>
+<p>Descoperă aplicațiile Kaskader și descarcă browserul sau lansatoarele de test pentru Windows și Android.</p>
 <div class="line"><a class="cta" href="/market/browser/">Kaskader Browser →</a>
 <a href="/apps/market/">Cauți anunțuri? Marketplace ↗</a></div>
 </section>
@@ -89,7 +93,7 @@ window.addEventListener("appinstalled", () => {
 <a class="app" href="/market/{{ app.slug }}/" style="--badge:{{ app.color }}">
 <span class="line">{% include "icon.html" with card=app %}<strong>Kaskader {{ app.name }}</strong></span>
 <small>{{ app.description }}</small>
-<span class="tag">Web{% if app.slug == "browser" %}{% for package in packages %} · {{ package.platform|capfirst }} (test){% endfor %}{% endif %} ↗</span>
+<span class="tag">Web{% if "windows" in app.platforms %} · Windows{% endif %}{% if "android" in app.platforms %} · Android{% endif %}{% if app.platforms %} (test){% endif %} ↗</span>
 </a>
 {% empty %}<p>Nicio aplicație disponibilă pentru această selecție. <a href="/market/">Șterge filtrele</a></p>{% endfor %}
 </div>

@@ -24,26 +24,34 @@ def product(slug):
     return dict(slug=slug, name=name, path=path, description=description, color=color)
 
 
-def builds():
-    return [build for build in BUILDS if datetime.fromisoformat(build["expires"]) > timezone.now()]
+def builds(slug):
+    available = []
+    for build in BUILDS:
+        if slug not in build.get("apps", ("browser",)):
+            continue
+        expiry = datetime.fromisoformat(build["expires"])
+        if expiry > timezone.now():
+            available.append({**build, "expiry": expiry})
+    return available
 
 
 @require_GET
 def index(request):
     query = request.GET.get("q", "").strip()[:80]
     platform = request.GET.get("platform", "web")
-    packages = builds()
     cards = []
     for slug in CATALOG:
         card = product(slug)
-        if platform in ("windows", "android") and not (
-            slug == "browser" and any(b["platform"] == platform for b in packages)
-        ):
+        card["packages"] = builds(slug)
+        card["platforms"] = {b["platform"] for b in card["packages"]}
+        if slug != "browser":
+            card["platforms"].add("windows")
+        if platform in ("windows", "android") and platform not in card["platforms"]:
             continue
         if query.casefold() in ("Kaskader " + card["name"] + " " + card["description"]).casefold():
             cards.append(card)
     return render(request, "store.html", dict(title="Market", products=cards, query=query,
-                                             platform=platform, packages=packages))
+                                             platform=platform))
 
 
 class ReviewForm(forms.ModelForm):
@@ -72,7 +80,7 @@ def detail(request, slug):
             return redirect(request.path)
     return render(request, "store.html", {
         "product": card, "title": card["name"], "form": form, "own": own,
-        "packages": builds() if slug == "browser" else [],
+        "packages": builds(slug),
         "stats": reviews.aggregate(mean=Avg("stars"), total=Count("id")),
         "entries": Paginator(reviews.select_related("author").order_by("-updated"), 10).get_page(request.GET.get("page")),
     })
@@ -114,3 +122,19 @@ def preview(request, slug):
     card = product(slug)
     path = Path(__file__).parent / "previews" / (card["slug"] + ".jpg")
     return HttpResponse(path.read_bytes(), content_type="image/jpeg")
+
+
+@require_GET
+def windows_shortcut(request, slug):
+    from zipfile import ZipFile, ZipInfo
+    from launchers.build import APPS, shortcut
+
+    if slug not in APPS:
+        raise Http404
+    filename, content = shortcut(slug)
+    data = BytesIO()
+    with ZipFile(data, "w") as archive:
+        archive.writestr(ZipInfo(filename), content)
+    return HttpResponse(data.getvalue(), content_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="Kaskader-{slug}-Windows.zip"',
+    })

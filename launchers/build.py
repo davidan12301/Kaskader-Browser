@@ -17,6 +17,11 @@ def target(path):
     return ORIGIN + path
 
 
+def shortcut(slug):
+    name, path, _, _ = APPS[slug]
+    return f"Kaskader {name}.url", f"[InternetShortcut]\r\nURL={target(path)}\r\n".encode("ascii")
+
+
 def generate(platform, root):
     root.mkdir(parents=True, exist_ok=True)
     for slug, (name, path, _, color) in APPS.items():
@@ -24,9 +29,8 @@ def generate(platform, root):
             raise ValueError(slug)
         url = target(path)
         if platform == "windows":
-            (root / f"Kaskader {name}.url").write_bytes(
-                f"[InternetShortcut]\r\nURL={url}\r\n".encode("ascii")
-            )
+            filename, content = shortcut(slug)
+            (root / filename).write_bytes(content)
         else:
             values = root / "app/src" / slug / "res/values"
             values.mkdir(parents=True, exist_ok=True)

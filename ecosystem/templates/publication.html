@@ -1,0 +1,25 @@
+{% if item.owner_id == user.pk %}
+<form method="post" action="/shorts/{{ item.pk }}/publication/">{% csrf_token %}
+{% if item.publication == "private" %}
+<details><summary>Distribuie în comunitate</summary>
+<p>Moderatorii vor putea vedea clipul. După aprobare, membrii vor vedea clipul, numele fișierului, colecția și profilul tău.</p>
+<button name="action" value="submit">Trimite spre aprobare</button></details>
+{% else %}
+<small>{% if item.hidden %}Ascuns de moderator{% elif item.publication == "pending" %}În curs de verificare{% else %}Publicat pentru membri{% endif %}</small>
+<button name="action" value="withdraw">Retrage în colecția privată</button>
+{% endif %}
+</form>
+{% endif %}
+{% if user.is_staff and filters.review and item.owner_id != user.pk %}
+<form method="post" action="/shorts/{{ item.pk }}/publication/">{% csrf_token %}
+{% if item.publication == "pending" %}
+<button name="action" value="approve">Aprobă</button>
+<button name="action" value="reject">Respinge</button>
+{% else %}
+<p>Raportări · {{ item.flags }}</p>
+{% if item.flags and not item.hidden %}<button name="action" value="dismiss">Respinge raportările</button>{% endif %}
+{% if item.hidden %}<button name="action" value="restore">Restabilește</button>
+{% else %}<button name="action" value="hide">Ascunde</button>{% endif %}
+{% endif %}
+</form>
+{% endif %}

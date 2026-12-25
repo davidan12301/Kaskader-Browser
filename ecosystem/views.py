@@ -36,7 +36,7 @@ def private(get_response):
         response["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'"
         )
-        if request.path == "/apps/shorts/":
+        if request.path == "/apps/shorts/" or request.path.startswith("/discussion/"):
             response["Content-Security-Policy"] += "; media-src 'self'"
         response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'"
         response["Referrer-Policy"] = "same-origin"

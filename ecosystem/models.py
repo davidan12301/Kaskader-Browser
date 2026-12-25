@@ -3,6 +3,8 @@ from django.db import models
 
 
 class Entry(models.Model):
+    publication = models.CharField(max_length=12, default="private")
+    likes = models.ManyToManyField(User, related_name="liked_entries", blank=True)
     external_to = models.EmailField(blank=True)
     delivery = models.CharField(max_length=12, blank=True)
     hidden = models.BooleanField(default=False)
@@ -19,6 +21,7 @@ class Entry(models.Model):
 
 
 class Profile(models.Model):
+    bio = models.CharField(max_length=240, blank=True)
     pinned_apps = models.JSONField(default=list, blank=True)
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     avatar = models.CharField(max_length=12, default="🌙")
@@ -51,3 +54,22 @@ class StoredFile(models.Model):
     entry = models.OneToOneField(Entry, on_delete=models.CASCADE)
     size = models.PositiveIntegerField()
     data = models.BinaryField()
+
+
+class Comment(models.Model):
+    entry = models.ForeignKey(Entry, related_name="comments", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    body = models.CharField(max_length=600)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Rating(models.Model):
+    entry = models.ForeignKey(Entry, related_name="ratings", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    score = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "author"], name="one_rating_per_user"),
+            models.CheckConstraint(condition=models.Q(score__range=(1, 5)), name="rating_range"),
+        ]

@@ -11,7 +11,10 @@ button.danger{background:#702f41;color:white}
 {% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
+{% if app != "ai" %}<a href="/members/{{ user.username }}/">Profilul meu în comunitate</a>{% endif %}
 {% if app == "shorts" %}
+<nav><a href="/apps/shorts/">Colecția mea</a><a href="?community=1">Comunitate</a>
+{% if user.is_staff %}<a href="?review=1">Moderare</a>{% endif %}</nav>
 <p>Colecții personale · 5 MiB per clip, 20 MiB în total. Linkurile se deschid separat.</p>
 {% elif app == "market" %}
 <div class="actions"><a href="?">Toate anunțurile</a><a href="?mine=1">Anunțurile mele</a>
@@ -31,16 +34,18 @@ button.danger{background:#702f41;color:white}
 </form>
 {% if result %}<h2>Rezultat</h2><article class="result">{{ result }}</article>{% endif %}
 <form class="actions" method="get"><input name="q" aria-label="Caută" placeholder="Caută în {{ title }}" value="{{ query }}" maxlength="120">
+{% if filters.community %}<input type="hidden" name="community" value="1">{% elif filters.review %}<input type="hidden" name="review" value="1">{% elif filters.mine %}<input type="hidden" name="mine" value="1">{% endif %}
 <button class="secondary">Caută</button></form>
 {% include "pagination.html" %}
 {% for item in entries %}
 <article>
 {% if item.subject %}<h2>{{ item.subject }}</h2>{% endif %}
-<small>{{ item.owner }} · {{ item.created }}</small>
+<small>{% if app != "ai" %}<a href="/members/{{ item.owner }}/">@{{ item.owner }}</a>{% else %}{{ item.owner }}{% endif %} · {{ item.created }}</small>
 {% if app == "shorts" %}
 {% if item.storedfile %}
 <video controls playsinline preload="none" src="/shorts/{{ item.pk }}/video/" aria-label="{{ item.body }}"></video>
 <small>{{ item.body }} · {{ item.storedfile.size|filesizeformat }}</small>
+{% include "publication.html" %}
 {% else %}<a href="{{ item.body }}" rel="noreferrer noopener" target="_blank">{{ item.body }}</a>{% endif %}
 {% else %}
 <div>{{ item.body }}</div>
@@ -63,6 +68,11 @@ button.danger{background:#702f41;color:white}
 <button class="secondary" name="action" value="report">Raportează</button></form>
 {% endif %}
 {% elif app == "ai" %}<a href="?reuse={{ item.pk }}">Reutilizează</a>{% endif %}
+{% if not item.hidden %}
+{% if app == "market" or item.publication == "published" %}
+<p><a href="/discussion/{{ item.pk }}/">Comentarii și aprecieri{% if app == "market" %} · Evaluări{% endif %}</a></p>
+{% endif %}
+{% endif %}
 {% if item.owner_id == user.pk %}
 <details><summary>Șterge</summary><form method="post" action="/apps/{{ app }}/{{ item.pk }}/change/">{% csrf_token %}
 <button class="danger" name="action" value="delete">Confirmă ștergerea</button></form></details>

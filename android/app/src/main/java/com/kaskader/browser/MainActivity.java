@@ -123,9 +123,9 @@ public class MainActivity extends Activity {
     private void tabList(){ScrollView s=new ScrollView(this);LinearLayout l=col();l.setPadding(dp(12),dp(8),dp(12),dp(8));s.addView(l);AlertDialog d=dialog().setTitle("File deschise").setView(s).setPositiveButton("+ Filă nouă",(a,b)->{unkeyboard();newTab(true);}).setNegativeButton("Închide",null).create();for(int i=0;i<tabs.size();i++){final int ix=i;Tab t=tabs.get(i);LinearLayout r=row();TextView n=text((i==selected?"●  ":"")+(t.home?"Filă nouă":t.title),16,ink);n.setMaxLines(2);n.setPadding(dp(8),dp(12),dp(8),dp(12));r.addView(n,new LinearLayout.LayoutParams(0,-2,1));n.setOnClickListener(v->{d.dismiss();unkeyboard();selected=ix;render();});fixed(r,btn("×","Închide fila",()->{d.dismiss();closeTab(ix);tabList();}),42);l.addView(r);}d.show();}
     private void closeTab(int i){Tab t=tabs.remove(i);if(!t.home&&https(t.url)){lastClosed=t.url;prefs.edit().putString("lastClosed",lastClosed).apply();}if(t.web.getParent() instanceof ViewGroup)((ViewGroup)t.web.getParent()).removeView(t.web);t.web.stopLoading();t.web.destroy();if(tabs.isEmpty()){newTab(false);selected=0;}else if(i<selected)selected--;else selected=Math.min(selected,tabs.size()-1);render();}
     private void launcher() {
-        String[] names = {"Hub", "Kaskader ID", "Browser", "Chat", "Mail", "Drive", "Shorts", "Market", "AI"};
+        String[] names = {"Hub", "Kaskader ID", "Browser", "Chat", "Mail", "Drive", "Shorts", "Market", "Marketplace", "AI"};
         String[] paths = {"/", "/id/", "/apps/browser/", "/apps/chat/", "/apps/mail/",
-                          "/apps/drive/", "/apps/shorts/", "/apps/market/", "/apps/ai/"};
+                          "/apps/drive/", "/apps/shorts/", "/market/", "/apps/market/", "/apps/ai/"};
         ScrollView scroll = new ScrollView(this);
         LinearLayout grid = col();
         grid.setPadding(dp(12), dp(12), dp(12), dp(12));

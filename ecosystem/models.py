@@ -3,6 +3,8 @@ from django.db import models
 
 
 class Entry(models.Model):
+    external_to = models.EmailField(blank=True)
+    delivery = models.CharField(max_length=12, blank=True)
     hidden = models.BooleanField(default=False)
     reports = models.ManyToManyField(User, related_name="reported_listings", blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
@@ -44,6 +46,8 @@ class Room(models.Model):
 
 
 class StoredFile(models.Model):
+    cloud_key = models.CharField(max_length=100, blank=True)
+    cloud_bucket = models.CharField(max_length=63, blank=True)
     entry = models.OneToOneField(Entry, on_delete=models.CASCADE)
     size = models.PositiveIntegerField()
     data = models.BinaryField()

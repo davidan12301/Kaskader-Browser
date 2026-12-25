@@ -3,17 +3,24 @@
 {% for item in entries %}
 <article>
 <small>{{ item.owner }} →
-{% if item.room %}Grup · {{ item.room.name }} #{{ item.room_id }}{% elif item.recipient %}{{ item.recipient }}{% else %}Ciornă privată{% endif %}
+{% if item.room %}Grup · {{ item.room.name }} #{{ item.room_id }}{% elif item.external_to %}{{ item.external_to }} · {% if item.delivery == "accepted" %}Acceptat de serverul SMTP{% elif item.delivery == "pending" %}În curs de verificare{% else %}Expediere neconfirmată{% endif %}{% elif item.recipient %}{{ item.recipient }}{% else %}Ciornă privată{% endif %}
  · {{ item.created }}</small>
 {% if app == "chat" and item.subject == "image/jpeg" %}<img loading="lazy" alt="Fotografie de la {{ item.owner }}" src="/chat/media/{{ item.pk }}/">{% elif app == "chat" and item.subject == "audio/webm" %}<audio controls preload="none" src="/chat/media/{{ item.pk }}/"></audio>{% elif item.subject %}<h3>{{ item.subject }}</h3>{% endif %}
 <div>{{ item.body }}</div>
 {% if item.owner_id != user.pk and not item.is_read %}
 <form method="post" action="/messages/{{ app }}/{{ item.pk }}/read/">{% csrf_token %}<button>Marchează citit</button></form>
 {% endif %}
-{% if app == "mail" and not item.recipient %}
+{% if app == "mail" and not item.recipient and not item.delivery %}
 <form method="post" action="/mail/{{ item.pk }}/send/">{% csrf_token %}
 <label>Destinatar · Kaskader ID<input name="recipient" required maxlength="32"></label>
 <button>Trimite în Kaskader Mail</button></form>
+{% if smtp %}
+<details><summary>Trimite prin e-mail extern</summary>
+<form method="post" action="/mail/{{ item.pk }}/external/">{% csrf_token %}
+<label>Adresă aprobată<input type="email" name="address" required maxlength="254"></label>
+<p><label><input type="checkbox" style="width:auto" name="confirm" value="yes" required> Confirm expedierea textului și subiectului în afara Kaskader.</label></p>
+<button>Trimite prin SMTP</button></form></details>
+{% endif %}
 {% endif %}
 </article>
 {% empty %}<p>Nu există mesaje.</p>{% endfor %}

@@ -1,0 +1,19 @@
+<h2 data-user="{{ user.pk }}" data-unread="{{ unread }}" data-latest="{{ entries.0.pk }}">Mesaje · {{ unread }} necitite</h2>
+{% include "pagination.html" %}
+{% for item in entries %}
+<article>
+<small>{{ item.owner }} →
+{% if item.room %}Grup · {{ item.room.name }} #{{ item.room_id }}{% elif item.recipient %}{{ item.recipient }}{% else %}Ciornă privată{% endif %}
+ · {{ item.created }}</small>
+{% if item.subject %}<h3>{{ item.subject }}</h3>{% endif %}
+<div>{{ item.body }}</div>
+{% if item.owner_id != user.pk and not item.is_read %}
+<form method="post" action="/messages/{{ app }}/{{ item.pk }}/read/">{% csrf_token %}<button>Marchează citit</button></form>
+{% endif %}
+{% if app == "mail" and not item.recipient %}
+<form method="post" action="/mail/{{ item.pk }}/send/">{% csrf_token %}
+<label>Destinatar · Kaskader ID<input name="recipient" required maxlength="32"></label>
+<button>Trimite în Kaskader Mail</button></form>
+{% endif %}
+</article>
+{% empty %}<p>Nu există mesaje.</p>{% endfor %}

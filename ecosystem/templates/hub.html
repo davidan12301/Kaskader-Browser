@@ -23,14 +23,23 @@ nav a,main{overflow-wrap:anywhere} :focus-visible{outline:3px solid #ffda85;outl
 {% block content %}
 {% if title %}
 <h1>{{ title }}</h1>
+{% if app == "drive" %}
+<form method="post" action="/drive/upload/" enctype="multipart/form-data">{% csrf_token %}
+<label>Fișier privat · maximum 1 MiB per fișier, 10 MiB per cont<input type="file" name="file" required></label>
+<button>Încarcă fișier</button></form><h2>Document nou</h2>
+{% endif %}
 {% if app == "browser" %}
 <form method="post" action="/sync/code/">{% csrf_token %}<button>Generează cod de sincronizare</button></form>
 {% endif %}
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if app == "chat" %}Trimite{% elif app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button></form>
-<h2>Ultimele 50 de înregistrări</h2>
+<h2>Înregistrări</h2>{% include "pagination.html" %}
 {% for item in entries %}
 <article><small>{{ item.owner }} {% if item.recipient %}→ {{ item.recipient }}{% endif %} · {{ item.created }}</small>
-<div>{% if app == "browser" or app == "shorts" %}<a rel="noreferrer" href="{{ item.body }}">{{ item.body }}</a>{% else %}{{ item.body }}{% endif %}</div></article>
+<div>{% if app == "browser" or app == "shorts" %}<a rel="noreferrer" href="{{ item.body }}">{{ item.body }}</a>{% else %}{{ item.body }}{% endif %}</div>
+{% if app == "drive" and item.storedfile %}
+<a href="/drive/{{ item.pk }}/">Descarcă · {{ item.storedfile.size|filesizeformat }}</a>
+<details><summary>Șterge fișier</summary><form method="post" action="/drive/{{ item.pk }}/delete/">{% csrf_token %}<button>Confirmă ștergerea definitivă</button></form></details>
+{% endif %}</article>
 {% empty %}Nu există înregistrări.{% endfor %}
 {% else %}
 <h1>Kaskader ID</h1>

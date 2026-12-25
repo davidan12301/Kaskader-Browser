@@ -34,9 +34,9 @@ Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile.
 | Chat | Mesaje directe, grupuri și notificări interne | Moderare și administrarea membrilor |
 | Mail | Ciorne și poștă internă | Integrare cu furnizor de test, verificarea livrării și a destinatarilor |
 | Drive | Documente și fișiere cu cote | Scanarea fișierelor și stocare criptată |
-| Shorts | Colecție privată de linkuri video | Procesare video izolată, moderare înainte de distribuire |
-| Market | Anunțuri comune membrilor | Editare și ștergere de către proprietar, raportări și moderare |
-| AI | Bibliotecă privată de instrucțiuni | Inferență opțională după consimțământ, teste fără transfer implicit de date |
+| Shorts | Colecții, linkuri și redare WebM privată | Procesare video izolată, moderare înainte de distribuire |
+| Market | Prețuri, căutare, editare și moderare | Istoric de moderare și contestații |
+| AI | Bibliotecă, rezumate și adaptor opțional Ollama | Validare pe un model local instalat |
 | Hub | Aplicații fixate și activitate personală | Filtrare după aplicație și perioadă |
 
 Înainte de orice publicare sunt necesare configurarea TLS, administrarea secretelor, limitare distribuită, politici de retenție și ștergere, teste de restaurare, audit de securitate și teste de integrare pe platformele vizate. Nu partaja cookie-ul de sesiune cu clienții nativi.
@@ -86,3 +86,13 @@ Aplică migrarea 0005 cu `python -m django migrate`. Înregistrările existente 
 - **Drive** păstrează separat documentele text și fișierele binare. Fiecare utilizator poate încărca până la 10 MiB de fișiere, maximum 1 MiB fiecare. Doar proprietarul poate descărca sau șterge fișierul. Ștergerea este definitivă.
 
 Folosește exclusiv date fictive. SQLite stochează conținutul în clar, fără scanare antivirus sau criptare integrală a conversațiilor. Verifică izolarea grupurilor, livrarea și cotele cu `python -m django test ecosystem`.
+
+### Etapele 7–9 · Shorts, Market și AI
+
+Rulează `python -m django migrate` pentru migrarea 0006 și `python -m django test ecosystem` pentru teste. Datele deja salvate rămân disponibile. Cele trei module permit căutare și afișează 12 rezultate pe pagină.
+
+**Shorts** păstrează colecțiile în contul proprietarului. Completează opțional numele colecției și alege un link sau un clip WebM. Clipurile au o limită de 5 MiB fiecare și 20 MiB cumulat pe cont, separat de cota Drive. Redarea acceptă cereri HTTP Range. Verificarea antetului WebM este preliminară. Folosește doar fișiere proprii de test. Nu există transcodare, scanare antivirus sau distribuire publică.
+
+**Market** afișează anunțurile membrilor și prețul opțional în lei. Proprietarul poate edita și șterge. Alți membri pot raporta un anunț o singură dată până la soluționare. Conturile Django cu is_staff pot vedea coada de moderare, ascunde anunțuri, respinge raportări sau restabili anunțuri. Proprietarul vede în continuare propriul anunț ascuns. Editarea nu îl republică. Nu există procesare de plăți.
+
+**AI** permite reutilizarea textelor proprii și rezumarea extractivă offline prin frecvența cuvintelor. Rezumatul păstrează cel mult trei propoziții în ordinea inițială. Pentru generare opțională, configurează pe calculatorul serverului un serviciu Ollama cu un model deja instalat, dezactivează accesul cloud în Ollama și setează variabila KASKADER_OLLAMA_MODEL la numele modelului local înainte de pornirea Django. Fără variabilă, generarea este dezactivată. Aplicația contactează exclusiv 127.0.0.1:11434, doar după bifarea acordului și apăsarea butonului de generare. Verifică politica de confidențialitate a serviciului local înainte de utilizare. Aplicația nu salvează automat rezultatele. Testele adaptorului simulează răspunsul serviciului.

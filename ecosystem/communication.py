@@ -104,7 +104,7 @@ def upload(request):
     document = request.FILES.get("file")
     if not document or not document.size or document.size > MIB:
         return HttpResponse("Alege un fișier nevid de cel mult 1 MiB.", status=400)
-    used = StoredFile.objects.filter(entry__owner=request.user).aggregate(total=Sum("size"))["total"] or 0
+    used = StoredFile.objects.filter(entry__owner=request.user, entry__app="drive").aggregate(total=Sum("size"))["total"] or 0
     if used + document.size > 10 * MIB:
         return HttpResponse("Cota de 10 MiB este depășită.", status=413)
     item = Entry.objects.create(owner=request.user, app="drive", body=document.name)

@@ -1,0 +1,7 @@
+{% extends "hub.html" %}
+{% block content %}
+<h1>Editează anunțul</h1>
+<form method="post" action="/apps/market/{{ form.instance.pk }}/change/">{% csrf_token %}
+{{ form.as_div }}<button name="action" value="edit">Salvează</button></form>
+<a href="/apps/market/">Anulează</a>
+{% endblock %}

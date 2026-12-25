@@ -1,8 +1,11 @@
 from django.urls import path
 
-from . import views, security, sync, communication
+from . import views, security, sync, communication, catalog
 
 urlpatterns = [
+    path("market/<int:pk>/edit/", catalog.edit),
+    path("shorts/<int:pk>/video/", catalog.stream),
+    path("apps/<slug:app>/<int:pk>/change/", catalog.change),
     path("chat/groups/", communication.create_room),
     path("messages/<slug:app>/<int:pk>/read/", views.mark_read),
     path("mail/<int:pk>/send/", communication.deliver),

@@ -1,0 +1,56 @@
+name: Kaskader app launchers
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/app-launchers]
+    paths: ['launchers/**', 'ecosystem/products.py', 'qa/emulator.sh', '.github/workflows/launchers.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - run: python -m launchers.build windows packages
+      - shell: pwsh
+        run: |
+          $files = @(Get-ChildItem packages/*.url)
+          if ($files.Count -ne 9) { throw 'Incomplete package' }
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($file in $files) {
+            $url = $shell.CreateShortcut($file.FullName).TargetPath
+            if ($url -notmatch '^https://localhost:8443/([a-z]+/)*$') { throw $file.Name }
+            Write-Host $url
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Windows-Shortcuts
+          path: packages/*.url
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          cp -r launchers/android build-android
+          python3 -m launchers.build android build-android
+          gradle -p build-android assembleDebug --no-daemon
+          mkdir packages
+          while read -r slug; do
+            name="${slug^}"
+            if [[ "$slug" == ai || "$slug" == id ]]; then name="${slug^^}"; fi
+            cp "build-android/app/build/outputs/apk/$slug/debug/app-$slug-debug.apk" "packages/Kaskader-$name.apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "packages/Kaskader-$name.apk"
+          done < build-android/apps.txt
+      - run: bash qa/emulator.sh launchers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Android-Launchers
+          path: packages/*.apk

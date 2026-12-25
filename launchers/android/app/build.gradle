@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'com.kaskader.launch'
+    compileSdk 35
+    defaultConfig {
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-test'
+    }
+    flavorDimensions 'destination'
+    productFlavors {
+        rootProject.file('apps.txt').readLines().each { slug ->
+            create(slug) {
+                dimension 'destination'
+                applicationId "com.kaskader.launch.${slug}"
+            }
+        }
+    }
+}

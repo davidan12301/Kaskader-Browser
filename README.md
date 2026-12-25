@@ -37,7 +37,7 @@ Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile.
 | Shorts | Colecție privată de linkuri video | Procesare video izolată, moderare înainte de distribuire |
 | Market | Anunțuri comune membrilor | Editare și ștergere de către proprietar, raportări și moderare |
 | AI | Bibliotecă privată de instrucțiuni | Inferență opțională după consimțământ, teste fără transfer implicit de date |
-| Hub | Lansator pentru toate modulele | Activitate agregată cu verificarea permisiunilor pe fiecare sursă |
+| Hub | Aplicații fixate și activitate personală | Filtrare după aplicație și perioadă |
 
 Înainte de orice publicare sunt necesare configurarea TLS, administrarea secretelor, limitare distribuită, politici de retenție și ștergere, teste de restaurare, audit de securitate și teste de integrare pe platformele vizate. Nu partaja cookie-ul de sesiune cu clienții nativi.
 
@@ -68,3 +68,11 @@ Codul autorizează citirea și adăugarea adreselor din cont timp de două minut
 Cu mediul Python activ și OpenSSL instalat, rulează `python -m qa.https_sync` din rădăcina proiectului, cu portul 8443 liber și fără `KASKADER_LOCAL_HTTP=1`. Testul folosește o bază temporară, certificat local temporar și două sesiuni HTTP independente. Verifică autentificarea cu CSRF, generarea codurilor și trei transferuri HTTPS.
 
 Rulările manuale ale fluxurilor Android și Windows din GitHub Actions verifică separat meniul nativ și deschiderea dialogului. Pe Android se verifică și că anularea lasă lista locală goală pe emulatorul nou. Verificarea integrală cu două dispozitive fizice urmează pașii de mai sus.
+
+### Etapa 4 · Hub personal
+
+Aplică migrația 0004 cu `python -m django migrate`. Deschide pagina principală după autentificare. În „Personalizează ordinea”, selectează aplicațiile care apar primele pe toate dispozitivele conectate la același cont. Debifează toate opțiunile pentru ordinea inițială.
+
+Hub afișează numărul total al înregistrărilor proprii și al mesajelor primite, ultimele șase activități cu ora UTC, starea 2FA și numărul sesiunilor înregistrate active. Conținutul mesajelor și al documentelor rămâne în aplicațiile respective. Anunțurile altor membri apar în Market și sunt excluse din activitatea personală. Datele se actualizează la reîncărcare.
+
+Testele din `python -m django test ecosystem` verifică izolarea activității și a preferințelor, protecția CSRF și limita de afișare.

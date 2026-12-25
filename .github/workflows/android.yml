@@ -1,113 +1,69 @@
-name: Build Kaskader Android
-
+name: Kaskader Android 2.2
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [android-2.2]
     paths:
-      - '.github/workflows/android.yml'
       - 'android/**'
-
 permissions:
   contents: read
-
 jobs:
-  android:
+  apk:
     runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: android
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Java 17
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify Android SDK
-        shell: bash
-        run: |
-          echo "Android SDK: $ANDROID_HOME"
-          if [ ! -d "$ANDROID_HOME/platforms/android-35" ] || [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
-            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-            test -n "$SDKMANAGER"
-            "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
-          else
-            echo "Android 35 SDK and build tools already installed"
-          fi
-      - name: Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Prepare Android project
-        shell: bash
+      - name: Verify Android SDK
         run: |
-          cp -r android kaskader-android
-          cd kaskader-android
-          mkdir -p app/src/main/res/drawable
-          cat > settings.gradle <<'EOF'
-          pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral() }
-          }
-          rootProject.name = 'Kaskader'
-          include ':app'
-          EOF
-          cat > build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application' version '8.7.3' apply false
-          }
-          EOF
-          cat > app/build.gradle <<'EOF'
-          plugins { id 'com.android.application' }
-          android {
-              namespace 'com.kaskader.browser'
-              compileSdk 35
-              defaultConfig {
-                  applicationId 'com.kaskader.browser'
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 3
-                  versionName '2.1'
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          EOF
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET"/>
-              <application android:label="Kaskader Browser" android:icon="@drawable/kaskader_icon"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
-                  android:usesCleartextTraffic="false" android:allowBackup="false">
-                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN"/>
-                          <category android:name="android.intent.category.LAUNCHER"/>
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-          cat > app/src/main/res/drawable/kaskader_icon.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#142C3B" android:pathData="M22,0 L86,0 Q108,0 108,22 L108,86 Q108,108 86,108 L22,108 Q0,108 0,86 L0,22 Q0,0 22,0 Z"/>
-              <path android:fillColor="#72DFD3" android:pathData="M28,23 L43,23 L43,47 L69,23 L88,23 L56,54 L88,85 L68,85 L43,62 L43,85 L28,85 Z"/>
-              <path android:fillColor="#6FA3E1" android:pathData="M16,91 L92,91 L92,96 L16,96 Z"/>
-          </vector>
-          EOF
-          test -f app/src/main/java/com/kaskader/browser/MainActivity.java
-      - name: Build APK
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Check input handling and build beta
         run: |
-          cd kaskader-android
-          gradle assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk Kaskader-Android-2.1.apk
-      - name: Upload APK
+          mkdir -p /tmp/kaskader-tests
+          javac -encoding UTF-8 -d /tmp/kaskader-tests app/src/main/java/com/kaskader/browser/Navigation.java qa/NavigationTest.java
+          java -cp /tmp/kaskader-tests com.kaskader.browser.NavigationTest
+          gradle --no-daemon :app:assembleRelease
+      - name: Check app ID, version, manifest and signature
+        run: |
+          apk=Kaskader-Android-2.2.apk
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > /tmp/badging
+          head -20 /tmp/badging
+          grep -F "name='com.kaskader.browser.beta22' versionCode='4' versionName='2.2'" /tmp/badging
+          grep -F "sdkVersion:'24'" /tmp/badging
+          if grep -q application-debuggable /tmp/badging; then exit 1; fi
+          cmp <(unzip -p "$apk" assets/Landscapes.jpg) app/src/main/assets/Landscapes.jpg
+          sha256sum "$apk" > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaskader-Android-2.2
+          path: |
+            android/Kaskader-Android-2.2.apk
+            android/SHA256SUMS
+          if-no-files-found: error
+      - name: Exercise the app on an Android emulator
+        timeout-minutes: 11
+        run: bash qa/emulator.sh
+      - name: Save emulator screenshots and test log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Kaskader-Android-2.1
-          path: kaskader-android/Kaskader-Android-2.1.apk
-          if-no-files-found: error
+          name: Kaskader-Android-2.2-checks
+          path: android/checks/
+          if-no-files-found: ignore

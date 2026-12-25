@@ -49,8 +49,8 @@ public class MainActivity extends Activity {
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private int color(String s){return Color.parseColor(s);}
     private void colors(){
-        bg=color(dark?"#101B29":"#EDF5F5");panel=color(dark?"#233747":"#FFFFFF");
-        ink=color(dark?"#F0F8FA":"#19303A"); muted=color(dark?"#AAC0CB":"#536F79");accent=color(dark?"#72DFD3":"#087F79");
+        bg=color(dark?"#0B1220":"#EDF5F5");panel=color(dark?"#233747":"#FFFFFF");
+        ink=color(dark?"#F0F8FA":"#19303A"); muted=color(dark?"#AAC0CB":"#536F79");accent=color(dark?"#76E1C7":"#087F79");
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         int flags=dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if(!dark&&Build.VERSION.SDK_INT>=26) flags|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
@@ -100,11 +100,17 @@ public class MainActivity extends Activity {
     private void render(){if(content==null||tabs.isEmpty())return;content.removeAllViews();Tab t=current();if(t.home){content.addView(home(),new FrameLayout.LayoutParams(-1,-1));address.setText("");progress.setVisibility(View.INVISIBLE);}else{if(t.web.getParent() instanceof ViewGroup)((ViewGroup)t.web.getParent()).removeView(t.web);content.addView(t.web,new FrameLayout.LayoutParams(-1,-1));address.setText(t.url);address.setSelection(0);progress.setVisibility(View.INVISIBLE);}count.setText(String.valueOf(tabs.size()));count.setContentDescription(tabs.size()+" file deschise");}
     private View home(){
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
-        int[][] palettes={{color("#101B29"),color("#153B46"),color("#10233C")},{color("#21152E"),color("#563553"),color("#271D38")},{color("#112921"),color("#1D4B35"),color("#132A29")},{color("#172F48"),color("#366080"),color("#10273D")},{color("#141D46"),color("#253D89"),color("#16172F")},{color("#34251E"),color("#775238"),color("#302B28")},{color("#161A22"),color("#465161"),color("#121820")}};int[] palette=dark?palettes[theme]:new int[]{color("#DCEDEB"),color("#F4F9F9"),color("#D9EBF2")};sc.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette));
+        int[][] palettes={{color("#0B1220"),color("#153B46"),color("#10233C")},{color("#21152E"),color("#563553"),color("#271D38")},{color("#112921"),color("#1D4B35"),color("#132A29")},{color("#172F48"),color("#366080"),color("#10273D")},{color("#141D46"),color("#253D89"),color("#16172F")},{color("#34251E"),color("#775238"),color("#302B28")},{color("#161A22"),color("#465161"),color("#121820")}};int[] palette=dark?palettes[theme]:new int[]{color("#DCEDEB"),color("#F4F9F9"),color("#D9EBF2")};sc.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette));
         LinearLayout p=col();p.setPadding(dp(24),dp(36),dp(24),dp(28));p.setGravity(Gravity.CENTER_HORIZONTAL);sc.addView(p,new ScrollView.LayoutParams(-1,-2));
         TextView logo=text("K",42,dark?color("#112D34"):Color.WHITE);logo.setGravity(Gravity.CENTER);logo.setTypeface(Typeface.DEFAULT,Typeface.BOLD);logo.setBackground(box(accent,24));p.addView(logo,new LinearLayout.LayoutParams(dp(82),dp(82)));
         TextView name=text("KASKADER",32,ink);name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);name.setLetterSpacing(.12f);name.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(14);p.addView(name,np);
         TextView search=text("Caută pe internet",17,muted);search.setGravity(Gravity.CENTER_VERTICAL);search.setPadding(dp(20),0,dp(18),0);search.setBackground(box(panel,18));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(58));sp.setMargins(0,dp(27),0,dp(26));p.addView(search,sp);search.setOnClickListener(v->{address.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(address,InputMethodManager.SHOW_IMPLICIT);});
+        TextView apps = btn("Aplicații Kaskader", "Aplicații Kaskader", this::launcher);
+        apps.setTextSize(16);
+        apps.setTextColor(accent);
+        LinearLayout.LayoutParams launch = new LinearLayout.LayoutParams(-1, dp(48));
+        launch.bottomMargin = dp(16);
+        p.addView(apps, launch);
         TextView header=text("Acces rapid",18,ink);header.setTypeface(Typeface.DEFAULT,Typeface.BOLD);p.addView(header,new LinearLayout.LayoutParams(-1,-2));
         ArrayList<Entry> quick=new ArrayList<>();if(marks.isEmpty()){quick.add(new Entry("Google","https://www.google.com"));quick.add(new Entry("YouTube","https://www.youtube.com"));quick.add(new Entry("GitHub","https://github.com"));}else quick.addAll(marks.subList(0,Math.min(marks.size(),8)));
         for(int i=0;i<quick.size();i+=2){LinearLayout r=row();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(9);p.addView(r,rp);for(int j=i;j<Math.min(i+2,quick.size());j++){Entry e=quick.get(j);TextView b=text(e.title,15,ink);b.setGravity(Gravity.CENTER);b.setMaxLines(1);b.setBackground(box(panel,14));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(54),1);bp.setMargins(dp(3),0,dp(3),0);r.addView(b,bp);b.setOnClickListener(v->open(e.url));b.setOnLongClickListener(v->{entries(true);return true;});}if(i+1>=quick.size())r.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));}
@@ -116,7 +122,42 @@ public class MainActivity extends Activity {
     private void addShortcut(){LinearLayout c=col();c.setPadding(dp(20),dp(8),dp(20),0);EditText n=new EditText(this);n.setHint("Nume");c.addView(n);EditText u=new EditText(this);u.setHint("https://site.com");u.setSingleLine(true);c.addView(u);dialog().setTitle("Scurtătură nouă").setView(c).setNegativeButton("Anulează",null).setPositiveButton("Adaugă",(d,w)->{String url=u.getText().toString().trim();if(!url.contains("://"))url="https://"+url;if(!https(url)){toast("Adresă nevalidă");return;}String title=n.getText().toString().trim();if(title.isEmpty())title=Uri.parse(url).getHost();remember(marks,new Entry(title,url),"marks");if(current().home)render();}).show();}
     private void tabList(){ScrollView s=new ScrollView(this);LinearLayout l=col();l.setPadding(dp(12),dp(8),dp(12),dp(8));s.addView(l);AlertDialog d=dialog().setTitle("File deschise").setView(s).setPositiveButton("+ Filă nouă",(a,b)->{unkeyboard();newTab(true);}).setNegativeButton("Închide",null).create();for(int i=0;i<tabs.size();i++){final int ix=i;Tab t=tabs.get(i);LinearLayout r=row();TextView n=text((i==selected?"●  ":"")+(t.home?"Filă nouă":t.title),16,ink);n.setMaxLines(2);n.setPadding(dp(8),dp(12),dp(8),dp(12));r.addView(n,new LinearLayout.LayoutParams(0,-2,1));n.setOnClickListener(v->{d.dismiss();unkeyboard();selected=ix;render();});fixed(r,btn("×","Închide fila",()->{d.dismiss();closeTab(ix);tabList();}),42);l.addView(r);}d.show();}
     private void closeTab(int i){Tab t=tabs.remove(i);if(!t.home&&https(t.url)){lastClosed=t.url;prefs.edit().putString("lastClosed",lastClosed).apply();}if(t.web.getParent() instanceof ViewGroup)((ViewGroup)t.web.getParent()).removeView(t.web);t.web.stopLoading();t.web.destroy();if(tabs.isEmpty()){newTab(false);selected=0;}else if(i<selected)selected--;else selected=Math.min(selected,tabs.size()-1);render();}
-    private void menu(){String[] items={"Filă nouă","Adaugă la marcaje","Marcaje","Istoric","Descărcări","Setări","Despre Kaskader","Redeschide ultima filă","Instrumente","Kaskader ID · Marcaje","Sincronizează marcajele"};dialog().setTitle("Kaskader").setItems(items,(d,i)->{switch(i){case 0:unkeyboard();newTab(true);break;case 1:if(current().home)addShortcut();else{remember(marks,new Entry(current().title,current().url),"marks");toast("Marcaj salvat");}break;case 2:entries(true);break;case 3:entries(false);break;case 4:downloads();break;case 5:settings();break;case 6:dialog().setTitle("Kaskader 2.1").setMessage("Browser experimental Android, bazat pe Android WebView. Versiune de test.").setPositiveButton("OK",null).show();break;case 7:reopen();break;case 8:widgets();break;case 9:open(ID_ORIGIN+"/apps/browser/");break;case 10:syncBookmarks();break;}}).show();}
+    private void launcher() {
+        String[] names = {"Hub", "Kaskader ID", "Browser", "Chat", "Mail", "Drive", "Shorts", "Market", "AI"};
+        String[] paths = {"/", "/id/", "/apps/browser/", "/apps/chat/", "/apps/mail/",
+                          "/apps/drive/", "/apps/shorts/", "/apps/market/", "/apps/ai/"};
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout grid = col();
+        grid.setPadding(dp(12), dp(12), dp(12), dp(12));
+        scroll.addView(grid);
+        grid.addView(text("Server local · " + ID_ORIGIN, 13, muted));
+        AlertDialog sheet = dialog().setTitle("Aplicații Kaskader").setView(scroll)
+            .setNegativeButton("Închide", null).create();
+        for (int i = 0; i < names.length; i += 2) {
+            LinearLayout line = row();
+            grid.addView(line);
+            for (int j = i; j < Math.min(i + 2, names.length); j++) {
+                final int index = j;
+                TextView tile = btn(names[j], names[j], () -> {
+                    if (tabs.size() >= 20) { toast("Maximum 20 de file"); return; }
+                    sheet.dismiss();
+                    unkeyboard();
+                    newTab(false);
+                    open(ID_ORIGIN + paths[index]);
+                });
+                tile.setTextSize(16);
+                tile.setMinHeight(dp(58));
+                tile.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                if (j == 0) { tile.setBackground(box(accent, 14)); tile.setTextColor(bg); }
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -2, 1);
+                cell.setMargins(dp(4), dp(6), dp(4), dp(2));
+                line.addView(tile, cell);
+            }
+        }
+        sheet.show();
+    }
+
+    private void menu(){String[] items={"Filă nouă","Adaugă la marcaje","Marcaje","Istoric","Descărcări","Setări","Despre Kaskader","Redeschide ultima filă","Instrumente","Kaskader ID · Marcaje","Sincronizează marcajele","Aplicații Kaskader"};dialog().setTitle("Kaskader").setItems(items,(d,i)->{switch(i){case 0:unkeyboard();newTab(true);break;case 1:if(current().home)addShortcut();else{remember(marks,new Entry(current().title,current().url),"marks");toast("Marcaj salvat");}break;case 2:entries(true);break;case 3:entries(false);break;case 4:downloads();break;case 5:settings();break;case 6:dialog().setTitle("Kaskader 2.1").setMessage("Browser experimental Android, bazat pe Android WebView. Versiune de test.").setPositiveButton("OK",null).show();break;case 7:reopen();break;case 8:widgets();break;case 9:open(ID_ORIGIN+"/apps/browser/");break;case 10:syncBookmarks();break;case 11:launcher();break;}}).show();}
     private void entries(boolean saved){ArrayList<Entry> data=saved?marks:history;String key=saved?"marks":"history",heading=saved?"Marcaje":"Istoric";if(data.isEmpty()){dialog().setTitle(heading).setMessage("Lista este goală.").setPositiveButton("OK",null).show();return;}ScrollView sc=new ScrollView(this);LinearLayout list=col();list.setPadding(dp(12),dp(8),dp(12),dp(8));sc.addView(list);AlertDialog d=dialog().setTitle(heading).setView(sc).setNegativeButton("Închide",null).create();for(Entry e:new ArrayList<>(data)){LinearLayout r=row();TextView v=text(e.title+"\n"+e.url,14,ink);v.setMaxLines(3);v.setPadding(dp(8),dp(10),dp(8),dp(10));r.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(a->{d.dismiss();open(e.url);});fixed(r,btn("×","Elimină",()->{data.remove(e);save(key,data);d.dismiss();if(current().home)render();entries(saved);}),42);list.addView(r);}d.show();}
     private void settings(){dialog().setTitle("Setări").setItems(new String[]{dark?"Temă: întunecată":"Temă: luminoasă","Fundal: "+themes[theme],"Motor de căutare: "+engine,"Șterge istoricul","Șterge datele site-urilor",blockAds?"Filtrare reclame: activată":"Filtrare reclame: dezactivată"},(d,i)->{if(i==0){dark=!dark;prefs.edit().putBoolean("dark",dark).apply();chrome();}else if(i==1){dialog().setTitle("Fundal personalizat").setSingleChoiceItems(themes,theme,(a,b)->{theme=b;dark=true;prefs.edit().putInt("theme",b).putBoolean("dark",true).apply();a.dismiss();chrome();}).setNegativeButton("Anulează",null).show();}else if(i==2){String[] names={"Google","DuckDuckGo","Bing"};dialog().setTitle("Motor de căutare").setItems(names,(a,b)->{engine=names[b];prefs.edit().putString("engine",engine).apply();toast(engine);}).show();}else if(i==3)dialog().setTitle("Ștergi istoricul?").setNegativeButton("Anulează",null).setPositiveButton("Șterge",(a,b)->{history.clear();save("history",history);for(Tab t:tabs)t.web.clearHistory();}).show();else if(i==5){blockAds=!blockAds;prefs.edit().putBoolean("blockAds",blockAds).apply();toast(blockAds?"Filtru de bază activat":"Filtru oprit");if(!current().home)current().web.reload();}else dialog().setTitle("Ștergi datele site-urilor?").setMessage("Te vei deconecta de pe site-uri. Marcajele rămân.").setNegativeButton("Anulează",null).setPositiveButton("Șterge",(a,b)->{CookieManager.getInstance().removeAllCookies(ok->CookieManager.getInstance().flush());WebStorage.getInstance().deleteAllData();for(Tab t:tabs)t.web.clearCache(true);toast("Date șterse");}).show();}).show();}
     private void remember(ArrayList<Entry> l,Entry e,String key){if(!https(e.url))return;for(int i=l.size()-1;i>=0;i--)if(l.get(i).url.equals(e.url))l.remove(i);l.add(0,e);if(l.size()>100)l.remove(l.size()-1);save(key,l);}

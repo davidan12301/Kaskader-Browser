@@ -40,7 +40,7 @@ public sealed class Profile
 }
 internal sealed partial class BrowserWindow : Form
 {
-    private readonly Color bg = Color.FromArgb(16,27,41), panel = Color.FromArgb(35,55,71), ink = Color.FromArgb(240,248,250), accent = Color.FromArgb(114,223,211);
+    private readonly Color bg = Color.FromArgb(11,18,32), panel = Color.FromArgb(35,55,71), ink = Color.FromArgb(240,248,250), accent = Color.FromArgb(118,225,199);
     private readonly string[] themes = { "Ocean", "Amurg", "Pădure", "Gheață", "Cobalt", "Nisip", "Grafit" };
     private readonly Color[] themeColors = { Color.FromArgb(21,60,70),Color.FromArgb(86,53,83),Color.FromArgb(29,75,53),Color.FromArgb(54,96,128),Color.FromArgb(37,61,137),Color.FromArgb(119,82,56),Color.FromArgb(70,81,97) };
     private readonly string profileFile;
@@ -70,6 +70,7 @@ internal sealed partial class BrowserWindow : Form
         bar.Controls.Add(Button("↵",()=>Submit(address.Text)),6,0);bar.Controls.Add(Button("★",()=>Bookmark()),7,0);var m=Button("⋮",()=>menu.Show(Cursor.Position));bar.Controls.Add(m,8,0);layout.Controls.Add(bar,0,0);layout.Controls.Add(tabs,0,1);
         tabs.SelectedIndexChanged+=(s,e)=>{if(tabs.SelectedTab!=null){address.Text=Current.Home?"":Current.Url;}};
         tabs.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Middle)for(int i=0;i<tabs.TabCount;i++)if(tabs.GetTabRect(i).Contains(e.Location)){ClosePage(tabs.TabPages[i]);break;}};
+        AddMenu("Aplicații Kaskader", Launcher);
         AddMenu("Kaskader ID · Marcaje", () => Open(IdOrigin + "/apps/browser/"));
         AddMenu("Sincronizează marcajele", SyncBookmarks);
         AddMenu("Filă nouă",()=>NewTab());AddMenu("Închide fila",()=>ClosePage(tabs.SelectedTab!));AddMenu("Redeschide ultima filă",()=>Reopen());AddMenu("Marcaje",()=>Entries(data.Bookmarks,"Marcaje"));AddMenu("Istoric",()=>Entries(data.History,"Istoric"));AddMenu("Descărcări",()=>ShowDownloads());AddMenu("Personalizare",()=>Settings());AddMenu("Instrumente",()=>Widgets());AddMenu("Mod compact",()=>Compact());AddMenu("Despre",()=>MessageBox.Show("Kaskader 2.1\nBrowser experimental bazat pe CEF / CefSharp.","Kaskader"));
@@ -91,7 +92,7 @@ internal sealed partial class BrowserWindow : Form
         var logo=new Label{Text="KASKADER",Font=new Font("Segoe UI",38,FontStyle.Bold),ForeColor=accent,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Fill,BackColor=Color.Transparent};center.Controls.Add(logo,1,1);
         var query=new TextBox{Dock=DockStyle.Fill,Font=new Font("Segoe UI",18),PlaceholderText="Caută pe internet",BackColor=panel,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Margin=new Padding(18,4,18,4)};query.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Submit(query.Text);}};center.Controls.Add(query,1,2);
         var links=new FlowLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.Transparent,AutoScroll=true,Padding=new Padding(10)};var items=data.Bookmarks.Count==0?new List<Entry>{new("Google","https://www.google.com"),new("YouTube","https://www.youtube.com"),new("GitHub","https://github.com")}:data.Bookmarks.Take(6).ToList();foreach(var e in items){var b=Button(e.Title,()=>Open(e.Url));b.Dock=DockStyle.None;b.Size=new Size(114,50);b.Font=new Font("Segoe UI",11);links.Controls.Add(b);}center.Controls.Add(links,1,3);
-        var tools=new FlowLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.Transparent,Padding=new Padding(10)};foreach(var x in new (string,Action)[]{("Personalizează",Settings),("Notiță",Note),("Calendar",Calendar),("Concentrare",FocusTimer)}){var b=Button(x.Item1,x.Item2);b.Dock=DockStyle.None;b.Size=new Size(114,38);b.Font=new Font("Segoe UI",10);tools.Controls.Add(b);}center.Controls.Add(tools,1,4);
+        var tools=new FlowLayoutPanel{AutoScroll=true,WrapContents=false,Dock=DockStyle.Fill,BackColor=Color.Transparent,Padding=new Padding(10)};foreach(var x in new (string,Action)[]{("Aplicații",Launcher),("Personalizează",Settings),("Notiță",Note),("Calendar",Calendar),("Concentrare",FocusTimer)}){var b=Button(x.Item1,x.Item2);b.Dock=DockStyle.None;b.Size=new Size(100,34);b.Font=new Font("Segoe UI",10);tools.Controls.Add(b);}center.Controls.Add(tools,1,4);
         var localClock=new Label{Text=DateTime.Now.ToString("HH:mm:ss"),Font=new Font("Segoe UI",27),ForeColor=ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,BackColor=Color.Transparent};var tick=new System.Windows.Forms.Timer{Interval=1000};tick.Tick+=(s,e)=>localClock.Text=DateTime.Now.ToString("HH:mm:ss");tick.Start();p.Disposed+=(s,e)=>tick.Dispose();center.Controls.Add(localClock,1,5);p.Controls.Add(center);return p;
     }
     private void Submit(string x){x=x.Trim();if(x.Length==0)return;string u;if(x.Contains("://"))u=x;else if(!x.Contains(' ')&&x.Contains('.'))u="https://"+x;else u=(data.Engine=="DuckDuckGo"?"https://duckduckgo.com/?q=":data.Engine=="Bing"?"https://www.bing.com/search?q=":"https://www.google.com/search?q=")+Uri.EscapeDataString(x);if(Https(u))Open(u);else MessageBox.Show("Introdu o adresă HTTPS validă.");}

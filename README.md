@@ -104,3 +104,11 @@ Selectorul din bara de navigare oferă trei opțiuni. Sistem urmează preferinț
 În Kaskader ID alege „Schimbă parola”. Sunt necesare parola veche, confirmarea celei noi și codul TOTP dacă 2FA este activ. Operația rotește sesiunea curentă, revocă celelalte sesiuni și invalidează codurile de sincronizare, cheia 2FA în curs de configurare și codul de recuperare. Generează apoi un nou cod de recuperare. Factorul deja activ rămâne configurat.
 
 Nu sunt necesare migrări suplimentare. Rulează `python -m django test ecosystem` pentru verificarea regresiilor. În browser verifică înregistrarea și autentificarea cu protecția CSRF activă, persistența temei între pagini și schimbarea parolei cu două sesiuni deschise. Aceste modificări privesc aplicațiile web locale.
+
+### Etapa 11 · Aplicații Kaskader în Browser
+
+Pe Windows alege „Aplicații” din pagina de start sau „Aplicații Kaskader” din meniu. Pe Android folosește butonul omonim de sub câmpul de căutare sau meniul. Panoul afișează Hub, Kaskader ID, Browser (marcaje), Chat, Mail, Drive, Shorts, Market și AI. Selectarea unei destinații deschide o filă nouă. La limita de 20 de file, închide mai întâi o filă.
+
+Folosește serverul HTTPS de test și configurarea Android din etapa 3. Adresa rămâne fixă la https://localhost:8443. Autentificarea web și 2FA se desfășoară în fila aplicației. După autentificare revii la destinația aleasă inclusiv dacă ai creat între timp un cont. Revenirea acceptă doar cele nouă căi interne exacte. Navigarea obișnuită funcționează în continuare fără cont sau server local. Sincronizarea marcajelor se declanșează separat, manual.
+
+Testele din `python -m django test ecosystem` verifică rutele și revenirea după autentificare. Fluxurile manuale Windows și Android din GitHub Actions verifică deschiderea și închiderea panoului și a dialogului de sincronizare. Pentru verificarea integrală pe dispozitiv, deschide Chat din panou, autentifică-te și confirmă că fila anterioară a rămas deschisă.

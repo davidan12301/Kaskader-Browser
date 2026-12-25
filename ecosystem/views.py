@@ -53,8 +53,12 @@ class Registration(UserCreationForm):
 
 @require_http_methods(["GET", "POST"])
 def account(request, register=False):
+    target = request.GET.get("next", "/")
+    if target not in {"/", "/id/", *(f"/apps/{slug}/" for slug in APPS)}:
+        target = "/"
+    suffix = f"?next={target}" if target != "/" else ""
     if request.user.is_authenticated:
-        return redirect("/")
+        return redirect(target)
     data = request.POST if request.method == "POST" else None
     if limited(request):
         return HttpResponse("Reîncearcă peste un minut.", status=429)
@@ -67,12 +71,12 @@ def account(request, register=False):
             except IntegrityError:
                 form.add_error("username", "Nume indisponibil.")
             else:
-                return redirect("/login/")
+                return redirect("/login/" + suffix)
         else:
-            response = sign_in(request, form)
+            response = sign_in(request, form, target)
             if response:
                 return response
-    return render(request, "hub.html", {"form": form, "register": register})
+    return render(request, "hub.html", {"form": form, "register": register, "suffix": suffix})
 
 
 @require_POST

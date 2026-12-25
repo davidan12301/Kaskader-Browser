@@ -11,6 +11,7 @@ class Entry(models.Model):
 
 
 class Profile(models.Model):
+    pinned_apps = models.JSONField(default=list, blank=True)
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     avatar = models.CharField(max_length=12, default="🌙")
     recovery = models.CharField(max_length=128, blank=True)
@@ -24,3 +25,5 @@ class Device(models.Model):
     session = models.OneToOneField("sessions.Session", on_delete=models.CASCADE)
     browser = models.CharField(max_length=160)
     created = models.DateTimeField(auto_now_add=True)
+    sync_digest = models.CharField(max_length=64, blank=True, db_index=True)
+    sync_until = models.DateTimeField(null=True)

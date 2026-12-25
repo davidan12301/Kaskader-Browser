@@ -96,3 +96,11 @@ Rulează `python -m django migrate` pentru migrarea 0006 și `python -m django t
 **Market** afișează anunțurile membrilor și prețul opțional în lei. Proprietarul poate edita și șterge. Alți membri pot raporta un anunț o singură dată până la soluționare. Conturile Django cu is_staff pot vedea coada de moderare, ascunde anunțuri, respinge raportări sau restabili anunțuri. Proprietarul vede în continuare propriul anunț ascuns. Editarea nu îl republică. Nu există procesare de plăți.
 
 **AI** permite reutilizarea textelor proprii și rezumarea extractivă offline prin frecvența cuvintelor. Rezumatul păstrează cel mult trei propoziții în ordinea inițială. Pentru generare opțională, configurează pe calculatorul serverului un serviciu Ollama cu un model deja instalat, dezactivează accesul cloud în Ollama și setează variabila KASKADER_OLLAMA_MODEL la numele modelului local înainte de pornirea Django. Fără variabilă, generarea este dezactivată. Aplicația contactează exclusiv 127.0.0.1:11434, doar după bifarea acordului și apăsarea butonului de generare. Verifică politica de confidențialitate a serviciului local înainte de utilizare. Aplicația nu salvează automat rezultatele. Testele adaptorului simulează răspunsul serviciului.
+
+### Etapa 10 · Interfață web și securitatea contului
+
+Selectorul din bara de navigare oferă trei opțiuni. Sistem urmează preferința dispozitivului, iar Luminoasă și Întunecată rămân active în browserul curent. Doar opțiunea vizuală este scrisă în localStorage. Stilurile respectă preferința pentru mișcare redusă. Logo-ul, pictogramele și stilurile sunt incluse local.
+
+În Kaskader ID alege „Schimbă parola”. Sunt necesare parola veche, confirmarea celei noi și codul TOTP dacă 2FA este activ. Operația rotește sesiunea curentă, revocă celelalte sesiuni și invalidează codurile de sincronizare, cheia 2FA în curs de configurare și codul de recuperare. Generează apoi un nou cod de recuperare. Factorul deja activ rămâne configurat.
+
+Nu sunt necesare migrări suplimentare. Rulează `python -m django test ecosystem` pentru verificarea regresiilor. În browser verifică înregistrarea și autentificarea cu protecția CSRF activă, persistența temei între pagini și schimbarea parolei cu două sesiuni deschise. Aceste modificări privesc aplicațiile web locale.

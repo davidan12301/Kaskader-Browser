@@ -3,23 +3,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kaskader · {{ title|default:"ID" }}</title>
+<script nonce="{{ request.nonce }}">
+(() => {
+  const system = matchMedia("(prefers-color-scheme: light)");
+  let mode = "auto";
+  try { mode = localStorage.getItem("kaskader-theme") || mode; } catch {}
+  if (!["light","dark","auto"].includes(mode)) mode = "auto";
+  const apply = () => document.documentElement.dataset.theme =
+    mode === "auto" ? (system.matches ? "light" : "dark") : mode;
+  apply();
+  system.addEventListener("change", apply);
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("theme");
+    select.value = mode;
+    select.hidden = false;
+    select.onchange = () => {
+      mode = select.value;
+      apply();
+      try { localStorage.setItem("kaskader-theme", mode); } catch {}
+    };
+  });
+})();
+</script>
 <style>
-body{background:#101925;color:#edf4ff;font:17px/1.5 system-ui;margin:5vh auto;padding:0 5%;max-width:760px}
-nav,section{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
-nav{justify-content:space-between;border-bottom:1px solid #435162;padding-bottom:1rem}
-a{color:#82e4cd}article,section a{background:#1d2b3e;padding:1rem;border-radius:12px;overflow-wrap:anywhere;margin:1rem 0}
-section a{flex:1 0 35%;margin:0;text-decoration:none}small{display:block;color:#c5d5eb}
-input,textarea,button{font:inherit;border:0;border-radius:6px;padding:.6rem}
-input,textarea{box-sizing:border-box;width:100%;margin:.5rem 0}textarea{height:7rem}
-button{background:#82e4cd;color:#10212a;cursor:pointer} .errorlist{color:#ffafa8}
-article div{white-space:pre-wrap}
-nav a,main{overflow-wrap:anywhere} :focus-visible{outline:3px solid #ffda85;outline-offset:4px}
+{% include "theme.css" %}
 {% block styles %}{% endblock %}
 </style>
-<nav><a href="/">Kaskader Hub</a>
+<nav><a class="brand" href="/">
+<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="var(--accent)"/><path fill="var(--bg)" d="M10 8h6v10L26 8h8L22 20l12 12h-8L16 22v10h-6z"/></svg>Kaskader Hub</a>
+<select id="theme" hidden aria-label="Temă"><option value="auto">Sistem</option><option value="light">Luminoasă</option><option value="dark">Întunecată</option></select>
 {% if user.is_authenticated %}<a href="/id/">Kaskader ID · {{ user.username }}</a>
 <form action="/logout/" method="post">{% csrf_token %}<button>Deconectare</button></form>{% endif %}</nav>
-<main>
+<main{% if not user.is_authenticated %} class="guest"{% endif %}>
 {% block content %}
 {% if title %}
 <h1>{{ title }}</h1>

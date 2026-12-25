@@ -6,8 +6,10 @@
 <form method="post">{% csrf_token %}{{ reset.as_div }}<button>Resetează parola</button></form>
 {% else %}
 <h1>{{ profile.avatar }} {{ user.first_name|default:user.username }}</h1>
+{% if password_updated %}<article role="status">Parola a fost schimbată. Generează un nou cod de recuperare și păstrează-l offline.</article>{% endif %}
 <form method="post">{% csrf_token %}{{ details.as_div }}<button name="action" value="profile">Salvează profilul</button></form>
 <h2>Securitate · 2FA {% if profile.factor %}activ{% else %}inactiv{% endif %}</h2>
+<p><a href="/id/password/">Schimbă parola</a> · Cod de recuperare {% if profile.recovery %}configurat{% else %}neconfigurat{% endif %}</p>
 {% if recovery %}<article>Salvează codul offline acum. Se afișează o singură dată și înlocuiește codul anterior.<div>{{ recovery }}</div></article>{% endif %}
 {% if secret %}<article>Adaugă manual această cheie TOTP în aplicația de autentificare. Confirmă în 10 minute cu parola și codul din aplicație.<div>{{ secret }}</div></article>{% endif %}
 <p>Un cod 2FA poate fi folosit o singură dată în 30 de secunde. Schimbarea stării 2FA deconectează celelalte sesiuni.</p>

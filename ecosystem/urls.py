@@ -3,6 +3,7 @@ from django.urls import path
 from . import views, security, sync, communication, catalog
 
 urlpatterns = [
+    path("id/password/", security.password_update),
     path("market/<int:pk>/edit/", catalog.edit),
     path("shorts/<int:pk>/video/", catalog.stream),
     path("apps/<slug:app>/<int:pk>/change/", catalog.change),

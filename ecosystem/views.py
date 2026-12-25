@@ -38,8 +38,11 @@ def private(get_response):
         )
         if request.path == "/apps/shorts/":
             response["Content-Security-Policy"] += "; media-src 'self'"
+        response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'"
+        response["Referrer-Policy"] = "same-origin"
+        response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         if request.path == "/apps/chat/":
-            response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'; connect-src 'self'"
+            response["Content-Security-Policy"] += "; connect-src 'self'"
         return response
     return middleware
 

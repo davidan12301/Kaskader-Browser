@@ -1,0 +1,50 @@
+{% extends "hub.html" %}
+{% block styles %}
+select{padding:.7rem;border-radius:8px;max-width:100%;display:block;margin:.5rem 0}
+summary{cursor:pointer;color:#82e4cd;margin:1rem 0}
+details{padding:0 1rem 1rem;border:1px solid #435162;border-radius:12px}
+{% endblock %}
+{% block content %}
+<h1>Chat</h1>
+<details><summary>Creează grup</summary>
+<form method="post" action="/chat/groups/">{% csrf_token %}{{ group.as_div }}<button>Creează grup</button></form>
+</details>
+{% for room in user.chat_rooms.all %}<details><summary>{{ room.name }} · #{{ room.pk }}</summary>{% for member in room.members.all %}{{ member.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</details>{% endfor %}
+<h2>Mesaj nou</h2>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>Trimite</button></form>
+{% if entries.number == 1 %}<p role="status" id="status">Actualizare automată la 3 secunde</p>{% endif %}
+<div id="messages">{% include "messages.html" %}</div>
+{% if entries.number == 1 %}
+<script nonce="{{ nonce }}">
+const feed = document.querySelector("#messages");
+const statusLine = document.querySelector("#status");
+async function refresh() {
+    try {
+        const result = await fetch("?feed=1", {cache:"no-store"});
+        if (result.redirected) {
+            location.replace("/login/");
+            return;
+        }
+        if (!result.ok) throw new Error();
+        const fragment = document.createElement("template");
+        fragment.innerHTML = await result.text();
+        const header = fragment.content.querySelector("[data-user]");
+        if (!header || header.dataset.user !== feed.querySelector("[data-user]").dataset.user) {
+            location.reload();
+            return;
+        }
+        const current = feed.querySelector("[data-user]").dataset;
+        if (header.dataset.latest !== current.latest || header.dataset.unread !== current.unread) {
+            feed.replaceChildren(fragment.content);
+        }
+        document.title = "(" + header.dataset.unread + ") Kaskader · Chat";
+        statusLine.textContent = "Mesaje necitite · " + header.dataset.unread;
+    } catch {
+        statusLine.textContent = "Conexiune întreruptă. Reîncercăm automat.";
+    }
+    setTimeout(refresh, 3000);
+}
+setTimeout(refresh, 3000);
+</script>
+{% endif %}
+{% endblock %}

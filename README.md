@@ -23,7 +23,7 @@ KASKADER_LOCAL_HTTP=1 python -m django runserver 127.0.0.1:8000
 
 Deschide http://127.0.0.1:8000/register/ și creează două conturi în profiluri separate. Trimite un mesaj în Chat și verifică-l după reîncărcare. În Drive verifică izolarea documentelor. După deconectare, accesarea Hub trebuie să ceară autentificare.
 
-Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile. SQLite local păstrează conținutul în clar. Lista afișează doar ultimele 50 de intrări. Identificatorii sunt publici pentru membrii care caută destinatari. Limita de 10 POST-uri de autentificare sau înregistrare pe minut și IP este locală procesului. Cookie-urile cer HTTPS implicit. Opțiunea HTTP este exclusiv pentru loopback.
+Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile. SQLite local păstrează conținutul în clar. Listele afișează 50 de intrări pe pagină. Identificatorii sunt publici pentru membrii care caută destinatari. Limita de 10 POST-uri de autentificare sau înregistrare pe minut și IP este locală procesului. Cookie-urile cer HTTPS implicit. Opțiunea HTTP este exclusiv pentru loopback.
 
 ### Plan incremental
 
@@ -31,9 +31,9 @@ Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile.
 | --- | --- | --- |
 | ID | Profil, TOTP, recuperare și revocare de sesiuni | Recuperare pentru pierderea telefonului și teste de abuz |
 | Browser | Favorite web private | Conectare opțională în Windows și Android prin furnizor OIDC cu PKCE, teste de navigare fără cont și sincronizare |
-| Chat | Mesaje directe | Actualizare în timp real și teste de autorizare pe conversație |
-| Mail | Ciorne private | Integrare cu furnizor de test, verificarea livrării și a destinatarilor |
-| Drive | Documente text private | Fișiere, cote și teste de izolare la descărcare |
+| Chat | Mesaje directe, grupuri și notificări interne | Moderare și administrarea membrilor |
+| Mail | Ciorne și poștă internă | Integrare cu furnizor de test, verificarea livrării și a destinatarilor |
+| Drive | Documente și fișiere cu cote | Scanarea fișierelor și stocare criptată |
 | Shorts | Colecție privată de linkuri video | Procesare video izolată, moderare înainte de distribuire |
 | Market | Anunțuri comune membrilor | Editare și ștergere de către proprietar, raportări și moderare |
 | AI | Bibliotecă privată de instrucțiuni | Inferență opțională după consimțământ, teste fără transfer implicit de date |
@@ -76,3 +76,13 @@ Aplică migrația 0004 cu `python -m django migrate`. Deschide pagina principal�
 Hub afișează numărul total al înregistrărilor proprii și al mesajelor primite, ultimele șase activități cu ora UTC, starea 2FA și numărul sesiunilor înregistrate active. Conținutul mesajelor și al documentelor rămâne în aplicațiile respective. Anunțurile altor membri apar în Market și sunt excluse din activitatea personală. Datele se actualizează la reîncărcare.
 
 Testele din `python -m django test ecosystem` verifică izolarea activității și a preferințelor, protecția CSRF și limita de afișare.
+
+### Etapele 5–6 · Chat, Mail și Drive
+
+Aplică migrarea 0005 cu `python -m django migrate`. Înregistrările existente se păstrează. Mesajele primite anterior apar inițial necitite.
+
+- **Chat** permite mesaje directe și grupuri fixe cu 2–20 de membri. Verifică lista de membri și numărul grupului înainte de trimitere. Prima pagină verifică mesajele la fiecare trei secunde. Reîncarcă pagina pentru grupurile noi. Notificările apar în aplicație, inclusiv în Hub la reîncărcare. Citirea se marchează individual.
+- **Mail** livrează exclusiv între conturi locale. Salvează ciorna cu subiect opțional, apoi specifică destinatarul și trimite o singură dată. Nu este conectat un serviciu SMTP.
+- **Drive** păstrează separat documentele text și fișierele binare. Fiecare utilizator poate încărca până la 10 MiB de fișiere, maximum 1 MiB fiecare. Doar proprietarul poate descărca sau șterge fișierul. Ștergerea este definitivă.
+
+Folosește exclusiv date fictive. SQLite stochează conținutul în clar, fără scanare antivirus sau criptare integrală a conversațiilor. Verifică izolarea grupurilor, livrarea și cotele cu `python -m django test ecosystem`.

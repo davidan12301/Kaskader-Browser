@@ -3,6 +3,9 @@ from django.db import models
 
 
 class Entry(models.Model):
+    room = models.ForeignKey("Room", null=True, on_delete=models.CASCADE)
+    subject = models.CharField(max_length=120, blank=True)
+    read_by = models.ManyToManyField(User, related_name="read_messages")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     recipient = models.ForeignKey(User, null=True, on_delete=models.CASCADE, related_name="received")
     app = models.CharField(max_length=16)
@@ -27,3 +30,17 @@ class Device(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     sync_digest = models.CharField(max_length=64, blank=True, db_index=True)
     sync_until = models.DateTimeField(null=True)
+
+
+class Room(models.Model):
+    name = models.CharField(max_length=60)
+    members = models.ManyToManyField(User, related_name="chat_rooms")
+
+    def __str__(self):
+        return self.name
+
+
+class StoredFile(models.Model):
+    entry = models.OneToOneField(Entry, on_delete=models.CASCADE)
+    size = models.PositiveIntegerField()
+    data = models.BinaryField()

@@ -32,6 +32,7 @@ time{font-size:.9rem;color:#b9ccde}
 <small>Sesiuni înregistrate · {{ sessions }} &nbsp; / &nbsp; 2FA {% if profile.factor %}activ{% else %}inactiv{% endif %}</small></div>
 <a href="/id/">Gestionează contul ↗</a>
 </header>
+{% if unread %}<p role="status">Mesaje necitite · {{ unread }} în <a href="/apps/chat/">Chat</a> și <a href="/apps/mail/">Mail</a></p>{% endif %}
 <div class="tools">
 <h2>Aplicațiile tale</h2>
 <details><summary>Personalizează ordinea</summary>
@@ -51,7 +52,7 @@ time{font-size:.9rem;color:#b9ccde}
 <p><small>Numerele includ înregistrările tale și mesajele primite. În Market se numără doar anunțurile tale.</small></p>
 <div class="tools"><h2>Activitate recentă</h2><small>Ora UTC</small></div>
 {% for entry, name in activity %}
-<a class="row" href="/apps/{{ entry.app }}/">{{ name }} · {% if entry.owner_id != user.pk %}Mesaj primit{% elif entry.app == "chat" %}Mesaj trimis{% elif entry.app == "market" %}Anunț publicat{% else %}Salvare{% endif %}
+<a class="row" href="/apps/{{ entry.app }}/">{{ name }} · {% if entry.owner_id != user.pk %}Mesaj primit{% elif entry.app == "chat" or entry.app == "mail" and entry.recipient_id %}Mesaj trimis{% elif entry.app == "market" %}Anunț publicat{% else %}Salvare{% endif %}
 <time datetime="{{ entry.created|utc|date:'c' }}">{{ entry.created|utc|date:"d.m.Y · H:i" }}</time></a>
 {% empty %}<p>Activitatea va apărea aici după prima salvare sau primul mesaj.</p>{% endfor %}
 {% endblock %}

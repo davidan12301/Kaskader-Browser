@@ -1,0 +1,7 @@
+{% extends "hub.html" %}
+{% block content %}
+<h1>Mail</h1>
+<p>Poștă internă între conturi Kaskader ID. Mesajele rămân private până alegi un destinatar și le trimiți.</p>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>Salvează ciorna</button></form>
+{% include "messages.html" %}
+{% endblock %}

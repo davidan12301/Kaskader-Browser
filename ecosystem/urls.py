@@ -1,8 +1,14 @@
 from django.urls import path
 
-from . import views, security, sync
+from . import views, security, sync, communication
 
 urlpatterns = [
+    path("chat/groups/", communication.create_room),
+    path("messages/<slug:app>/<int:pk>/read/", views.mark_read),
+    path("mail/<int:pk>/send/", communication.deliver),
+    path("drive/upload/", communication.upload),
+    path("drive/<int:pk>/", communication.download),
+    path("drive/<int:pk>/delete/", communication.remove_file),
     path("sync/code/", sync.issue),
     path("sync/merge/", sync.merge),
     path("id/", security.settings_page),

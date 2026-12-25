@@ -1,3 +1,6 @@
+import secrets
+
+from . import communication
 from django import forms
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -7,7 +10,8 @@ from .security import SignIn, limited, sign_in
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.core.paginator import Paginator
 from django.views.decorators.http import require_POST, require_http_methods
 
 from .models import Entry, Profile
@@ -15,9 +19,9 @@ from .security import devices
 
 APPS = {
     "browser": ("Browser", "Adresă web favorită"),
-    "chat": ("Chat", "Mesaj direct"),
-    "mail": ("Mail", "Ciornă privată"),
-    "drive": ("Drive", "Document text privat"),
+    "chat": ("Chat", "Mesaje directe și grupuri"),
+    "mail": ("Mail", "Poștă internă și ciorne"),
+    "drive": ("Drive", "Documente și fișiere"),
     "shorts": ("Shorts", "Link video privat"),
     "market": ("Market", "Anunț vizibil tuturor membrilor"),
     "ai": ("AI", "Instrucțiune privată salvată"),
@@ -26,11 +30,14 @@ APPS = {
 
 def private(get_response):
     def middleware(request):
+        request.nonce = secrets.token_urlsafe(24)
         response = get_response(request)
         response["Cache-Control"] = "no-store"
         response["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'"
         )
+        if request.path == "/apps/chat/":
+            response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'; connect-src 'self'"
         return response
     return middleware
 
@@ -71,7 +78,8 @@ def sign_out(request):
 
 def visible_entries(user):
     return Entry.objects.filter(app__in=APPS).filter(
-        Q(owner=user) | Q(app="chat", recipient=user) | Q(app="market")
+        Q(owner=user) | Q(app__in=["chat", "mail"], recipient=user)
+        | Q(app="chat", room__in=user.chat_rooms.all()) | Q(app="market")
     )
 
 
@@ -91,9 +99,7 @@ def pins(request):
 def hub(request):
     profile = Profile.objects.filter(user=request.user).first()
     pinned = profile.pinned_apps if profile else []
-    personal = visible_entries(request.user).filter(
-        Q(owner=request.user) | Q(app="chat", recipient=request.user)
-    )
+    personal = visible_entries(request.user).filter(~Q(app="market") | Q(owner=request.user))
     totals = dict(personal.values("app").annotate(total=Count("pk")).values_list("app", "total"))
     cards = [
         {"slug": slug, "name": name, "label": label, "total": totals.get(slug, 0),
@@ -101,10 +107,11 @@ def hub(request):
         for slug, (name, label) in APPS.items()
     ]
     cards.sort(key=lambda card: not card["pinned"])
-    recent = personal.only("app", "created", "owner_id").order_by("-id")[:6]
+    recent = personal.only("app", "created", "owner_id", "recipient_id").order_by("-created", "-id")[:6]
     return render(request, "dashboard.html", {
         "title": "Hub", "profile": profile, "cards": cards,
         "sessions": devices(request.user).count(),
+        "unread": communication.unread(personal.filter(app__in=["chat", "mail"]), request.user).count(),
         "activity": [(entry, APPS[entry.app][0]) for entry in recent],
     })
 
@@ -116,20 +123,45 @@ def workspace(request, app):
         raise Http404
     title, label = APPS[app]
     form = forms.Form(request.POST if request.method == "POST" else None)
+    entries = visible_entries(request.user).filter(app=app)
     if app == "chat":
-        form.fields["recipient"] = forms.ModelChoiceField(
-            queryset=User.objects.filter(is_active=True), to_field_name="username",
-            widget=forms.TextInput, label="Destinatar",
-        )
+        form = communication.ChatForm(request.user, request.POST if request.method == "POST" else None)
+        if form.is_valid():
+            Entry.objects.create(owner=request.user, app=app, **form.cleaned_data)
+            return redirect(request.path)
+        context = communication.feed(entries, request.user, request.GET.get("page"))
+        if request.GET.get("feed") == "1":
+            return render(request, "messages.html", {**context, "app": app})
+        return render(request, "chat.html", {
+            **context, "form": form, "group": communication.GroupForm(),
+            "nonce": request.nonce, "app": app, "title": title,
+        })
+    if app == "mail":
+        form.fields["subject"] = forms.CharField(max_length=120, label="Subiect", required=False)
     if app in ("browser", "shorts"):
         form.fields["body"] = forms.URLField(label=label, assume_scheme="https", max_length=2000)
     else:
-        form.fields["body"] = forms.CharField(label=label, widget=forms.Textarea, max_length=4000)
+        form.fields["body"] = forms.CharField(label={"mail": "Mesaj", "drive": "Document text privat"}.get(app, label), widget=forms.Textarea, max_length=4000)
     if form.is_valid():
         Entry.objects.create(owner=request.user, app=app, **form.cleaned_data)
         return redirect(request.path)
-    entries = visible_entries(request.user).filter(app=app)
+    if app == "mail":
+        return render(request, "mail.html", {
+            **communication.feed(entries, request.user, request.GET.get("page")), "app": app, "form": form, "title": title,
+        })
+    if app == "drive":
+        entries = entries.select_related("storedfile").defer("storedfile__data")
     return render(request, "hub.html", {
         "title": title, "form": form, "app": app,
-        "entries": entries.select_related("owner", "recipient").order_by("-id")[:50],
+        "entries": Paginator(entries.select_related("owner", "recipient").order_by("-id"), 50).get_page(request.GET.get("page")),
     })
+
+
+@login_required
+@require_POST
+def mark_read(request, app, pk):
+    if app not in ("chat", "mail"):
+        return HttpResponse(status=404)
+    item = get_object_or_404(visible_entries(request.user).exclude(owner=request.user), app=app, pk=pk)
+    item.read_by.add(request.user)
+    return redirect(f"/apps/{app}/")

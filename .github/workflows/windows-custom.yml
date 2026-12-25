@@ -77,3 +77,8 @@ jobs:
           path: Kaskader-Windows-2.1/
           if-no-files-found: error
           compression-level: 6
+      - name: Verify the native sync dialog
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        timeout-minutes: 2
+        run: ./qa/windows.ps1

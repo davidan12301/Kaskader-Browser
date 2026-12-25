@@ -1,0 +1,57 @@
+{% extends "hub.html" %}
+{% block styles %}
+body{max-width:1060px;margin:3vh auto 5rem;background:radial-gradient(ellipse at 15% 0,#183844,transparent 42%),#0c1521}
+nav a{text-decoration:none;font-weight:600}
+nav a:first-child{margin-right:auto;font-size:1.2rem;color:white}
+nav button,summary{background:transparent;color:#bcd4e5;cursor:pointer}
+header{margin:2.6rem 0;display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+header h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;margin:0 0 .6rem;letter-spacing:-.04em}
+header a{margin-left:auto}
+.avatar{font-size:2.4rem;background:#234250;border:1px solid #386474;border-radius:50%;padding:.5rem 1rem}
+h2{font-size:1.2rem;margin:0}
+.tools,.row{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.tools{margin:2rem 0 1rem}
+details[open]{width:100%;padding:1rem;background:#192a3a;border-radius:12px}
+label{display:inline-flex;align-items:center;gap:.5rem;margin:.5rem 1rem .5rem 0}
+input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:#82e4cd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.tile{display:block;text-decoration:none;background:#182737;border:1px solid #304457;border-radius:16px;padding:1.15rem;color:#f2f7ff}
+.tile:hover,.tile:focus-visible{border-color:#82e4cd;background:#203947}
+.tile strong{font-size:1.2rem;display:block;margin:.75rem 0 .15rem}
+.tile span{color:#97ddff;font-size:1.45rem}
+.tile b{color:#b8cde0;font-weight:500;font-variant-numeric:tabular-nums}
+.pinned{background:linear-gradient(125deg,#1f434a,#172a38);border-color:#41716e}
+.pinned span{color:#82e4cd}
+.row{padding:.85rem 0;border-bottom:1px solid #304457;text-decoration:none}
+time{font-size:.9rem;color:#b9ccde}
+{% endblock %}
+{% load tz %}{% block content %}
+<header>
+<span class="avatar" aria-hidden="true">{{ profile.avatar|default:"🌙" }}</span>
+<div><h1>Salut, {{ user.first_name|default:user.username }}!</h1>
+<small>Sesiuni înregistrate · {{ sessions }} &nbsp; / &nbsp; 2FA {% if profile.factor %}activ{% else %}inactiv{% endif %}</small></div>
+<a href="/id/">Gestionează contul ↗</a>
+</header>
+<div class="tools">
+<h2>Aplicațiile tale</h2>
+<details><summary>Personalizează ordinea</summary>
+<p>Bifează aplicațiile pe care vrei să le vezi primele.</p>
+<form method="post" action="/hub/pins/">{% csrf_token %}
+{% for card in cards %}<label><input type="checkbox" name="app" value="{{ card.slug }}" {% if card.pinned %}checked{% endif %}>{{ card.name }}</label>{% endfor %}
+<button>Salvează</button></form></details>
+</div>
+<div class="grid">
+{% for card in cards %}
+<a class="tile{% if card.pinned %} pinned{% endif %}" href="/apps/{{ card.slug }}/">
+<div class="tools" style="margin:0"><span>{% if card.pinned %}<span aria-label="Fixată">★</span>{% else %}↗{% endif %}</span>
+<b aria-label="Înregistrări personale">{{ card.total }}</b></div>
+<strong>{{ card.name }}</strong><small>{{ card.label }}</small></a>
+{% endfor %}
+</div>
+<p><small>Numerele includ înregistrările tale și mesajele primite. În Market se numără doar anunțurile tale.</small></p>
+<div class="tools"><h2>Activitate recentă</h2><small>Ora UTC</small></div>
+{% for entry, name in activity %}
+<a class="row" href="/apps/{{ entry.app }}/">{{ name }} · {% if entry.owner_id != user.pk %}Mesaj primit{% elif entry.app == "chat" %}Mesaj trimis{% elif entry.app == "market" %}Anunț publicat{% else %}Salvare{% endif %}
+<time datetime="{{ entry.created|utc|date:'c' }}">{{ entry.created|utc|date:"d.m.Y · H:i" }}</time></a>
+{% empty %}<p>Activitatea va apărea aici după prima salvare sau primul mesaj.</p>{% endfor %}
+{% endblock %}

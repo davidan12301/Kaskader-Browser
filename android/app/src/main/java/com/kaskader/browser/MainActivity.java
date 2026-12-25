@@ -116,7 +116,7 @@ public class MainActivity extends Activity {
     private void addShortcut(){LinearLayout c=col();c.setPadding(dp(20),dp(8),dp(20),0);EditText n=new EditText(this);n.setHint("Nume");c.addView(n);EditText u=new EditText(this);u.setHint("https://site.com");u.setSingleLine(true);c.addView(u);dialog().setTitle("Scurtătură nouă").setView(c).setNegativeButton("Anulează",null).setPositiveButton("Adaugă",(d,w)->{String url=u.getText().toString().trim();if(!url.contains("://"))url="https://"+url;if(!https(url)){toast("Adresă nevalidă");return;}String title=n.getText().toString().trim();if(title.isEmpty())title=Uri.parse(url).getHost();remember(marks,new Entry(title,url),"marks");if(current().home)render();}).show();}
     private void tabList(){ScrollView s=new ScrollView(this);LinearLayout l=col();l.setPadding(dp(12),dp(8),dp(12),dp(8));s.addView(l);AlertDialog d=dialog().setTitle("File deschise").setView(s).setPositiveButton("+ Filă nouă",(a,b)->{unkeyboard();newTab(true);}).setNegativeButton("Închide",null).create();for(int i=0;i<tabs.size();i++){final int ix=i;Tab t=tabs.get(i);LinearLayout r=row();TextView n=text((i==selected?"●  ":"")+(t.home?"Filă nouă":t.title),16,ink);n.setMaxLines(2);n.setPadding(dp(8),dp(12),dp(8),dp(12));r.addView(n,new LinearLayout.LayoutParams(0,-2,1));n.setOnClickListener(v->{d.dismiss();unkeyboard();selected=ix;render();});fixed(r,btn("×","Închide fila",()->{d.dismiss();closeTab(ix);tabList();}),42);l.addView(r);}d.show();}
     private void closeTab(int i){Tab t=tabs.remove(i);if(!t.home&&https(t.url)){lastClosed=t.url;prefs.edit().putString("lastClosed",lastClosed).apply();}if(t.web.getParent() instanceof ViewGroup)((ViewGroup)t.web.getParent()).removeView(t.web);t.web.stopLoading();t.web.destroy();if(tabs.isEmpty()){newTab(false);selected=0;}else if(i<selected)selected--;else selected=Math.min(selected,tabs.size()-1);render();}
-    private void menu(){String[] items={"Filă nouă","Adaugă la marcaje","Marcaje","Istoric","Descărcări","Setări","Despre Kaskader","Redeschide ultima filă","Instrumente"};dialog().setTitle("Kaskader").setItems(items,(d,i)->{switch(i){case 0:unkeyboard();newTab(true);break;case 1:if(current().home)addShortcut();else{remember(marks,new Entry(current().title,current().url),"marks");toast("Marcaj salvat");}break;case 2:entries(true);break;case 3:entries(false);break;case 4:downloads();break;case 5:settings();break;case 6:dialog().setTitle("Kaskader 2.1").setMessage("Browser experimental Android, bazat pe Android WebView. Versiune de test.").setPositiveButton("OK",null).show();break;case 7:reopen();break;case 8:widgets();break;}}).show();}
+    private void menu(){String[] items={"Filă nouă","Adaugă la marcaje","Marcaje","Istoric","Descărcări","Setări","Despre Kaskader","Redeschide ultima filă","Instrumente","Kaskader ID · Marcaje","Sincronizează marcajele"};dialog().setTitle("Kaskader").setItems(items,(d,i)->{switch(i){case 0:unkeyboard();newTab(true);break;case 1:if(current().home)addShortcut();else{remember(marks,new Entry(current().title,current().url),"marks");toast("Marcaj salvat");}break;case 2:entries(true);break;case 3:entries(false);break;case 4:downloads();break;case 5:settings();break;case 6:dialog().setTitle("Kaskader 2.1").setMessage("Browser experimental Android, bazat pe Android WebView. Versiune de test.").setPositiveButton("OK",null).show();break;case 7:reopen();break;case 8:widgets();break;case 9:open(ID_ORIGIN+"/apps/browser/");break;case 10:syncBookmarks();break;}}).show();}
     private void entries(boolean saved){ArrayList<Entry> data=saved?marks:history;String key=saved?"marks":"history",heading=saved?"Marcaje":"Istoric";if(data.isEmpty()){dialog().setTitle(heading).setMessage("Lista este goală.").setPositiveButton("OK",null).show();return;}ScrollView sc=new ScrollView(this);LinearLayout list=col();list.setPadding(dp(12),dp(8),dp(12),dp(8));sc.addView(list);AlertDialog d=dialog().setTitle(heading).setView(sc).setNegativeButton("Închide",null).create();for(Entry e:new ArrayList<>(data)){LinearLayout r=row();TextView v=text(e.title+"\n"+e.url,14,ink);v.setMaxLines(3);v.setPadding(dp(8),dp(10),dp(8),dp(10));r.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(a->{d.dismiss();open(e.url);});fixed(r,btn("×","Elimină",()->{data.remove(e);save(key,data);d.dismiss();if(current().home)render();entries(saved);}),42);list.addView(r);}d.show();}
     private void settings(){dialog().setTitle("Setări").setItems(new String[]{dark?"Temă: întunecată":"Temă: luminoasă","Fundal: "+themes[theme],"Motor de căutare: "+engine,"Șterge istoricul","Șterge datele site-urilor",blockAds?"Filtrare reclame: activată":"Filtrare reclame: dezactivată"},(d,i)->{if(i==0){dark=!dark;prefs.edit().putBoolean("dark",dark).apply();chrome();}else if(i==1){dialog().setTitle("Fundal personalizat").setSingleChoiceItems(themes,theme,(a,b)->{theme=b;dark=true;prefs.edit().putInt("theme",b).putBoolean("dark",true).apply();a.dismiss();chrome();}).setNegativeButton("Anulează",null).show();}else if(i==2){String[] names={"Google","DuckDuckGo","Bing"};dialog().setTitle("Motor de căutare").setItems(names,(a,b)->{engine=names[b];prefs.edit().putString("engine",engine).apply();toast(engine);}).show();}else if(i==3)dialog().setTitle("Ștergi istoricul?").setNegativeButton("Anulează",null).setPositiveButton("Șterge",(a,b)->{history.clear();save("history",history);for(Tab t:tabs)t.web.clearHistory();}).show();else if(i==5){blockAds=!blockAds;prefs.edit().putBoolean("blockAds",blockAds).apply();toast(blockAds?"Filtru de bază activat":"Filtru oprit");if(!current().home)current().web.reload();}else dialog().setTitle("Ștergi datele site-urilor?").setMessage("Te vei deconecta de pe site-uri. Marcajele rămân.").setNegativeButton("Anulează",null).setPositiveButton("Șterge",(a,b)->{CookieManager.getInstance().removeAllCookies(ok->CookieManager.getInstance().flush());WebStorage.getInstance().deleteAllData();for(Tab t:tabs)t.web.clearCache(true);toast("Date șterse");}).show();}).show();}
     private void remember(ArrayList<Entry> l,Entry e,String key){if(!https(e.url))return;for(int i=l.size()-1;i>=0;i--)if(l.get(i).url.equals(e.url))l.remove(i);l.add(0,e);if(l.size()>100)l.remove(l.size()-1);save(key,l);}
@@ -134,4 +134,88 @@ public class MainActivity extends Activity {
     private void back(){Tab t=current();if(!t.home&&t.web.canGoBack())t.web.goBack();else if(!t.home)homeNow();else if(tabs.size()>1)closeTab(selected);else super.onBackPressed();}
     @Override public void onBackPressed(){back();}
     @Override protected void onDestroy(){if(content!=null)content.removeAllViews();for(Tab t:tabs)t.web.destroy();tabs.clear();super.onDestroy();}
+
+    private static final String ID_ORIGIN = "https://localhost:8443";
+    private boolean syncing;
+
+    private void syncBookmarks() {
+        if (syncing) return;
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        dialog().setTitle("Kaskader ID").setView(input)
+            .setMessage("Introdu codul din Kaskader ID · Marcaje. Toate adresele locale, inclusiv parametrii lor, vor fi trimise la "
+                + ID_ORIGIN + ". Marcajele contului rămân pe dispozitiv după deconectare.")
+            .setNegativeButton("Anulează", null)
+            .setPositiveButton("Combină marcajele", (d, w) -> {
+                String code = input.getText().toString().trim();
+                if (!code.matches("[A-Za-z0-9_-]{32}")) { toast("Cod invalid"); return; }
+                ArrayList<Entry> original = new ArrayList<>(marks);
+                JSONArray urls = new JSONArray();
+                for (Entry entry : original) urls.put(entry.url);
+                syncing = true;
+                new Thread(() -> transfer(code, original, urls)).start();
+            }).show();
+    }
+
+    private void transfer(String code, ArrayList<Entry> original, JSONArray urls) {
+        javax.net.ssl.HttpsURLConnection connection = null;
+        try {
+            connection = (javax.net.ssl.HttpsURLConnection)
+                new java.net.URL(ID_ORIGIN + "/sync/merge/").openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setDoOutput(true);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Authorization", "Bearer " + code);
+            try (java.io.OutputStream out = connection.getOutputStream()) {
+                out.write(urls.toString().getBytes("UTF-8"));
+            }
+            int status = connection.getResponseCode();
+            if (status != 200) {
+                syncError(status == 409 ? "Limita de 100 de marcaje ar fi depășită." : "Verifică adresele și generează un cod nou.");
+                return;
+            }
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            try (java.io.InputStream in = connection.getInputStream()) {
+                byte[] buffer = new byte[4096];
+                int n;
+                while ((n = in.read(buffer)) != -1) {
+                    if (bytes.size() + n > 1048576) throw new java.io.IOException();
+                    bytes.write(buffer, 0, n);
+                }
+            }
+            JSONArray result = new JSONArray(bytes.toString("UTF-8"));
+            java.util.LinkedHashSet<String> additions = new java.util.LinkedHashSet<>();
+            if (result.length() > 100) throw new java.io.IOException();
+            for (int i = 0; i < result.length(); i++) {
+                String url = result.getString(i);
+                if (!https(url)) throw new java.io.IOException();
+                additions.add(url);
+            }
+            for (Entry entry : original)
+                if (!additions.remove(entry.url)) throw new java.io.IOException();
+            runOnUiThread(() -> {
+                syncing = false;
+                if (isDestroyed() || isFinishing()) return;
+                if (!marks.equals(original)) { toast("Lista s-a schimbat. Reia sincronizarea."); return; }
+                for (String url : additions) marks.add(new Entry(url, url));
+                save("marks", marks);
+                if (current().home) render();
+                toast("Marcaje sincronizate");
+            });
+        } catch (Exception e) {
+            syncError("Transfer incomplet. Verifică serverul HTTPS și generează un cod nou.");
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void syncError(String message) {
+        runOnUiThread(() -> {
+            syncing = false;
+            if (!isDestroyed() && !isFinishing()) toast(message);
+        });
+    }
 }

@@ -1,0 +1,30 @@
+{% extends "hub.html" %}
+{% block content %}
+{% if reset %}
+<h1>Recuperare Kaskader ID</h1>
+<p>Folosește codul de recuperare salvat anterior. Dacă ai activat 2FA, introdu și codul curent din aplicație.</p>
+<form method="post">{% csrf_token %}{{ reset.as_div }}<button>Resetează parola</button></form>
+{% else %}
+<h1>{{ profile.avatar }} {{ user.first_name|default:user.username }}</h1>
+<form method="post">{% csrf_token %}{{ details.as_div }}<button name="action" value="profile">Salvează profilul</button></form>
+<h2>Securitate · 2FA {% if profile.factor %}activ{% else %}inactiv{% endif %}</h2>
+{% if recovery %}<article>Salvează codul offline acum. Se afișează o singură dată și înlocuiește codul anterior.<div>{{ recovery }}</div></article>{% endif %}
+{% if secret %}<article>Adaugă manual această cheie TOTP în aplicația de autentificare. Confirmă în 10 minute cu parola și codul din aplicație.<div>{{ secret }}</div></article>{% endif %}
+<p>Un cod 2FA poate fi folosit o singură dată în 30 de secunde. Schimbarea stării 2FA deconectează celelalte sesiuni.</p>
+<form method="post">{% csrf_token %}{{ confirm.as_div }}
+{% if profile.factor %}
+<button name="action" value="disable">Dezactivează 2FA</button>
+{% else %}
+<button name="action" value="start">Generează cheia 2FA</button>
+{% if profile.pending %}<button name="action" value="enable">Confirmă activarea</button>{% endif %}
+{% endif %}
+<p>Codul de recuperare permite resetarea parolei. Păstrează accesul la aplicația 2FA.</p>
+<button name="action" value="recovery">Generează cod nou de recuperare</button>
+</form>
+<h2>Alte sesiuni active</h2>
+{% for device in devices %}
+<article>{{ device.browser|default:"Browser necunoscut" }} · {{ device.created }}
+<form method="post" action="/id/revoke/{{ device.pk }}/">{% csrf_token %}<button>Deconectează</button></form></article>
+{% empty %}Nu există alte sesiuni înregistrate.{% endfor %}
+{% endif %}
+{% endblock %}

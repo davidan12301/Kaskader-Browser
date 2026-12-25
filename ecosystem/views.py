@@ -1,16 +1,17 @@
 from django import forms
-from django.contrib.auth import login, logout
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-from django.core.cache import cache
+from .security import SignIn, limited, sign_in
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 
-from .models import Entry
+from .models import Entry, Profile
+from .security import devices
 
 APPS = {
     "browser": ("Browser", "Adresă web favorită"),
@@ -43,11 +44,9 @@ def account(request, register=False):
     if request.user.is_authenticated:
         return redirect("/")
     data = request.POST if request.method == "POST" else None
-    if data is not None:
-        key = "auth:" + request.META.get("REMOTE_ADDR", "local")
-        if not cache.add(key, 1, 60) and cache.incr(key) > 10:
-            return HttpResponse("Reîncearcă peste un minut.", status=429)
-    form = Registration(data) if register else AuthenticationForm(request, data)
+    if limited(request):
+        return HttpResponse("Reîncearcă peste un minut.", status=429)
+    form = Registration(data) if register else SignIn(request, data)
     if data is not None and form.is_valid():
         if register:
             try:
@@ -58,8 +57,9 @@ def account(request, register=False):
             else:
                 return redirect("/login/")
         else:
-            login(request, form.get_user())
-            return redirect("/")
+            response = sign_in(request, form)
+            if response:
+                return response
     return render(request, "hub.html", {"form": form, "register": register})
 
 
@@ -69,9 +69,44 @@ def sign_out(request):
     return redirect("/login/")
 
 
+def visible_entries(user):
+    return Entry.objects.filter(app__in=APPS).filter(
+        Q(owner=user) | Q(app="chat", recipient=user) | Q(app="market")
+    )
+
+
+@login_required
+@require_POST
+def pins(request):
+    selected = request.POST.getlist("app")
+    if any(app not in APPS for app in selected):
+        return HttpResponse("Aplicație necunoscută.", status=400)
+    Profile.objects.update_or_create(
+        user=request.user, defaults={"pinned_apps": list(dict.fromkeys(selected))}
+    )
+    return redirect("/")
+
+
 @login_required
 def hub(request):
-    return render(request, "hub.html", {"apps": APPS})
+    profile = Profile.objects.filter(user=request.user).first()
+    pinned = profile.pinned_apps if profile else []
+    personal = visible_entries(request.user).filter(
+        Q(owner=request.user) | Q(app="chat", recipient=request.user)
+    )
+    totals = dict(personal.values("app").annotate(total=Count("pk")).values_list("app", "total"))
+    cards = [
+        {"slug": slug, "name": name, "label": label, "total": totals.get(slug, 0),
+         "pinned": slug in pinned}
+        for slug, (name, label) in APPS.items()
+    ]
+    cards.sort(key=lambda card: not card["pinned"])
+    recent = personal.only("app", "created", "owner_id").order_by("-id")[:6]
+    return render(request, "dashboard.html", {
+        "title": "Hub", "profile": profile, "cards": cards,
+        "sessions": devices(request.user).count(),
+        "activity": [(entry, APPS[entry.app][0]) for entry in recent],
+    })
 
 
 @login_required
@@ -93,9 +128,7 @@ def workspace(request, app):
     if form.is_valid():
         Entry.objects.create(owner=request.user, app=app, **form.cleaned_data)
         return redirect(request.path)
-    entries = Entry.objects.filter(app=app)
-    if app != "market":
-        entries = entries.filter(Q(owner=request.user) | Q(recipient=request.user))
+    entries = visible_entries(request.user).filter(app=app)
     return render(request, "hub.html", {
         "title": title, "form": form, "app": app,
         "entries": entries.select_related("owner", "recipient").order_by("-id")[:50],

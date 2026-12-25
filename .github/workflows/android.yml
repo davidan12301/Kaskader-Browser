@@ -111,3 +111,12 @@ jobs:
           name: Kaskader-Android-2.1
           path: kaskader-android/Kaskader-Android-2.1.apk
           if-no-files-found: error
+      - name: Verify bookmark dialog on disposable emulator
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 10
+        run: bash qa/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: android-ui-checks
+          path: checks/

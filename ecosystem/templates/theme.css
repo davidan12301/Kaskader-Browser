@@ -1,0 +1,33 @@
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f31;--ink:#edf5ff;--muted:#b4c4d8;--line:#314257;--accent:#76e1c7;--glow:#14343f;--field:#0e1929;--bad:#ffafa8}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f7fb;--panel:#fff;--ink:#142a3c;--muted:#475d72;--line:#c5d3df;--accent:#006855;--glow:#d6f3ed;--field:#f7fafd;--bad:#a4233a}
+*{box-sizing:border-box}
+body{min-height:100vh;background:radial-gradient(ellipse at 10% 0,var(--glow),transparent 540px),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;margin:0 auto;padding:1.5rem clamp(1rem,4vw,3rem) 5rem;max-width:940px}
+nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:1rem}
+nav a{text-decoration:none;font-weight:600}
+.brand{display:flex;align-items:center;gap:.7rem;font-size:1.2rem;letter-spacing:-.04em;color:var(--ink);margin-right:auto}
+.brand svg{width:38px;height:38px}
+nav button,nav select{font-size:.9rem;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+main{max-width:760px;margin:2rem auto}
+main.guest{max-width:490px;margin:6vh auto;padding:clamp(1rem,4vw,2rem);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 64px #05132614}
+.guest h1{margin-top:0}
+h1,h2{line-height:1.2;letter-spacing:-.035em}
+h2{font-size:1.3rem;margin-top:2rem}
+a,summary{color:var(--accent);text-underline-offset:4px}
+article{background:var(--panel);border:1px solid var(--line);padding:1.25rem;border-radius:16px;margin:1rem 0}
+article div{white-space:pre-wrap}
+small,.helptext{display:block;color:var(--muted);font-size:.91rem}
+input,textarea,button,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:.68rem .9rem;max-width:100%;color:var(--ink);background:var(--field)}
+input,textarea{width:100%;margin:.45rem 0 1rem}
+textarea{height:7rem;resize:vertical}
+button{font-weight:650;background:var(--accent);color:var(--bg);cursor:pointer;border-color:transparent}
+form button+button{margin-top:.4rem}
+.errorlist{color:var(--bad)}
+nav a,main{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(max-width:590px){nav{gap:.6rem}nav a:not(.brand){font-size:.9rem}nav button,nav select{padding:.55rem}main{margin-top:1.25rem}}
+@media(prefers-reduced-motion:no-preference){
+.tile,button{transition:transform .18s ease,box-shadow .18s ease}
+.tile:hover,button:hover{transform:translateY(-2px);box-shadow:0 6px 18px #07162f22}
+main{animation:enter .22s ease-out}
+@keyframes enter{from{opacity:.5;transform:translateY(5px)}}
+}

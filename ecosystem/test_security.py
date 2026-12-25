@@ -83,3 +83,38 @@ class SecurityTests(TestCase):
         with patch("time.time", return_value=time.time() + 30):
             self.assertRedirects(visitor.post("/recover/", dict(data, otp=generator.now())), "/login/")
         self.assertTrue(Profile.objects.get().factor)
+
+    def test_change_password_revokes_old_access(self):
+        self.change("recovery")
+        self.client.post("/sync/code/")
+        old = self.client.session.session_key
+        new = secrets.token_urlsafe(32)
+        payload = dict(old_password=self.password, new_password1=new, new_password2=new)
+        self.assertRedirects(self.client.post("/id/password/", payload), "/id/")
+        self.assertNotEqual(old, self.client.session.session_key)
+        self.assertEqual(self.other.get("/").status_code, 302)
+        self.assertEqual(Device.objects.count(), 1)
+        self.assertFalse(Device.objects.get().sync_digest)
+        self.assertFalse(Profile.objects.get().recovery)
+        self.assertTrue(User.objects.get(pk=self.user.pk).check_password(new))
+
+    @patch.dict(os.environ, KASKADER_FACTOR_KEY=Fernet.generate_key().decode())
+    def test_password_change_requires_factor(self):
+        generator = pyotp.TOTP(self.change("start").context["secret"])
+        self.assertRedirects(self.change("enable", generator.now()), "/id/")
+        new = secrets.token_urlsafe(32)
+        payload = dict(old_password=self.password, new_password1=new, new_password2=new)
+        self.assertEqual(self.client.post("/id/password/", payload).status_code, 200)
+        self.assertTrue(User.objects.get(pk=self.user.pk).check_password(self.password))
+        with patch("time.time", return_value=time.time() + 60):
+            payload["otp"] = generator.now()
+            self.assertRedirects(self.client.post("/id/password/", payload), "/id/")
+        self.assertTrue(Profile.objects.get().factor)
+
+    def test_theme_nonce(self):
+        first = self.client.get("/")
+        second = self.client.get("/")
+        self.assertNotEqual(first.wsgi_request.nonce, second.wsgi_request.nonce)
+        self.assertContains(first, f'nonce="{first.wsgi_request.nonce}"')
+        self.assertIn(f"'nonce-{first.wsgi_request.nonce}'", first["Content-Security-Policy"])
+        self.assertEqual(first["Referrer-Policy"], "same-origin")

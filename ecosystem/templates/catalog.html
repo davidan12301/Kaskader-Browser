@@ -1,13 +1,13 @@
 {% extends "hub.html" %}
 {% block styles %}
-summary{cursor:pointer;color:#82e4cd;padding:.7rem 0}
+summary{cursor:pointer;color:var(--accent);padding:.7rem 0}
 video{display:block;width:100%;max-height:65vh;background:#080f17;border-radius:12px;margin:.8rem auto}
 .actions{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
 .actions input{flex:1;min-width:10rem}
 input[type=checkbox]{width:auto}
 button.secondary{background:#314a62;color:white}
 button.danger{background:#702f41;color:white}
-.result{border-left:3px solid #82e4cd;white-space:pre-wrap}
+.result{border-left:3px solid var(--accent);white-space:pre-wrap}
 {% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>

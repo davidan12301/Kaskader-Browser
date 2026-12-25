@@ -7,7 +7,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from django import forms
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
+from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm, PasswordChangeForm
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
@@ -146,6 +146,7 @@ def settings_page(request):
             return redirect("/id/")
     return render(request, "id.html", {
         "details": details, "confirm": confirm, "profile": profile,
+        "password_updated": request.session.pop("password_updated", False),
         "devices": devices(user).exclude(session_id=request.session.session_key),
         **result,
     })
@@ -181,3 +182,30 @@ def recover(request):
             return redirect("/login/")
         form.add_error(None, "Date de recuperare invalide.")
     return render(request, "id.html", {"reset": form})
+
+
+class PasswordUpdate(PasswordChangeForm):
+    otp = forms.RegexField(r"^[0-9]{6}\Z", required=False, label="Cod 2FA (dacă este activ)")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def password_update(request):
+    if limited(request):
+        return HttpResponse("Reîncearcă peste un minut.", status=429)
+    form = PasswordUpdate(request.user, request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        if not consume(profile, form.cleaned_data["otp"]):
+            form.add_error("otp", "Cod invalid sau deja utilizat.")
+        else:
+            user = form.save()
+            profile.pending = profile.recovery = ""
+            profile.save(update_fields=["pending", "recovery"])
+            revoke_others(request)
+            update_session_auth_hash(request, user)
+            track(request, user)
+            request.session["password_updated"] = True
+            return redirect("/id/")
+    return render(request, "password.html", {"form": form, "title": "Schimbă parola"})

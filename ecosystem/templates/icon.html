@@ -1,0 +1,19 @@
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+{% if card.slug == "browser" %}
+<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2q-9 10 0 20 9-10 0-20"/>
+{% elif card.slug == "chat" %}
+<path d="M3 21l1-5a9 9 0 1 1 4 4zM8 10h8M8 14h5"/>
+{% elif card.slug == "mail" %}
+<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+{% elif card.slug == "drive" %}
+<path d="M2 19V6q0-2 2-2h6l3 3h7q2 0 2 2v10q0 1-2 1H4q-2 0-2-1zM2 11h20"/>
+{% elif card.slug == "shorts" %}
+<rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 8v8l6-4z"/>
+{% elif card.slug == "market" %}
+<path d="M3 9l2-6h14l2 6q-3 5-6 0-3 5-6 0-3 5-6 0zM5 11v10h14V11M10 21v-6h4v6"/>
+{% elif card.slug == "ai" %}
+<path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zM19 2v6M16 5h6"/>
+{% else %}
+<circle cx="12" cy="8" r="5"/><path d="M3 21a9 7 0 0 1 18 0"/>
+{% endif %}
+</svg>

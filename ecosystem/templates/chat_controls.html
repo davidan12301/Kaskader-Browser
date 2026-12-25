@@ -1,0 +1,20 @@
+<form method="post" id="composer" enctype="multipart/form-data">{% csrf_token %}
+{{ form.as_div }}
+<div class="media-tools">
+<button type="button" id="record">Înregistrează voce</button>
+<button id="send">Trimite</button>
+</div>
+<audio id="preview" controls hidden></audio>
+</form>
+<details id="calls">
+<summary>Apel direct</summary>
+<p>Introdu destinatarul de mai sus. Conexiunea directă poate dezvălui adresa IP celuilalt participant.</p>
+<div class="media-tools">
+<button id="voice">Apel audio</button><button id="video">Apel video</button>
+<button id="accept" hidden>Acceptă</button><button id="hang" hidden>Închide</button>
+</div>
+<video id="remote" autoplay playsinline hidden controls></video>
+<video id="local" autoplay playsinline muted hidden></video>
+</details>
+<p id="notice" role="status"></p>
+<script nonce="{{ request.nonce }}">{% include "chat.js" %}</script>

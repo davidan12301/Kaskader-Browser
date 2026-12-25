@@ -1,6 +1,6 @@
 import secrets
 
-from . import communication, catalog
+from . import communication, catalog, chat_media
 from django import forms
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -14,7 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_POST, require_http_methods
 
-from .models import Entry, Profile
+from .models import Entry, Profile, StoredFile
 from .security import devices
 
 APPS = {
@@ -42,7 +42,8 @@ def private(get_response):
         response["Referrer-Policy"] = "same-origin"
         response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         if request.path == "/apps/chat/":
-            response["Content-Security-Policy"] += "; connect-src 'self'"
+            response["Content-Security-Policy"] += "; connect-src 'self'; img-src 'self'; media-src 'self' blob:"
+            response["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()"
         return response
     return middleware
 
@@ -136,9 +137,11 @@ def workspace(request, app):
     if app in ("market", "shorts", "ai"):
         return catalog.catalog(request, app, title, entries)
     if app == "chat":
-        form = communication.ChatForm(request.user, request.POST if request.method == "POST" else None)
-        if form.is_valid():
-            Entry.objects.create(owner=request.user, app=app, **form.cleaned_data)
+        if int(request.META.get("CONTENT_LENGTH") or 0) > 4 * chat_media.MIB + 65536:
+            return HttpResponse("Atașament prea mare.", status=413)
+        form = communication.ChatForm(request.user, request.POST if request.method == "POST" else None,
+                                      request.FILES or None)
+        if form.is_valid() and chat_media.save_message(request.user, form):
             return redirect(request.path)
         context = communication.feed(entries, request.user, request.GET.get("page"))
         if request.GET.get("feed") == "1":
@@ -176,3 +179,11 @@ def mark_read(request, app, pk):
     item = get_object_or_404(visible_entries(request.user).exclude(owner=request.user), app=app, pk=pk)
     item.read_by.add(request.user)
     return redirect(f"/apps/{app}/")
+
+
+@login_required
+@require_http_methods(["GET"])
+def chat_attachment(request, pk):
+    messages = visible_entries(request.user).filter(app="chat", subject__in=["audio/webm", "image/jpeg"])
+    file = get_object_or_404(StoredFile.objects.select_related("entry"), entry_id=pk, entry__in=messages)
+    return HttpResponse(file.data, content_type=file.entry.subject)

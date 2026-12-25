@@ -5,7 +5,7 @@
 <small>{{ item.owner }} →
 {% if item.room %}Grup · {{ item.room.name }} #{{ item.room_id }}{% elif item.recipient %}{{ item.recipient }}{% else %}Ciornă privată{% endif %}
  · {{ item.created }}</small>
-{% if item.subject %}<h3>{{ item.subject }}</h3>{% endif %}
+{% if app == "chat" and item.subject == "image/jpeg" %}<img loading="lazy" alt="Fotografie de la {{ item.owner }}" src="/chat/media/{{ item.pk }}/">{% elif app == "chat" and item.subject == "audio/webm" %}<audio controls preload="none" src="/chat/media/{{ item.pk }}/"></audio>{% elif item.subject %}<h3>{{ item.subject }}</h3>{% endif %}
 <div>{{ item.body }}</div>
 {% if item.owner_id != user.pk and not item.is_read %}
 <form method="post" action="/messages/{{ app }}/{{ item.pk }}/read/">{% csrf_token %}<button>Marchează citit</button></form>

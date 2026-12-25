@@ -1,0 +1,33 @@
+name: Chat media checks
+on:
+  push:
+    branches: [feature/chat-media]
+    paths:
+      - 'ecosystem/**'
+      - 'qa/chat_media.py'
+      - '.github/workflows/chat-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r ecosystem/requirements.txt playwright
+          python -m playwright install chromium
+      - name: Test two browser sessions with synthetic camera and microphone
+        run: |
+          export DJANGO_SETTINGS_MODULE=ecosystem.settings
+          export KASKADER_SECRET_KEY="$(openssl rand -hex 48)"
+          python -m django migrate
+          KASKADER_LOCAL_HTTP=1 python -m django runserver 127.0.0.1:8831 --noreload &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8831/login/ >/dev/null
+          python qa/chat_media.py

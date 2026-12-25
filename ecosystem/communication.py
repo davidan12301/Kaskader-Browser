@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_GET, require_POST
 
+from .chat_media import attachment as parse_attachment
 from .models import Entry, Room, StoredFile
 
 
@@ -26,10 +27,12 @@ class RoomChoice(forms.ModelChoiceField):
 
 
 class ChatForm(forms.Form):
-    body = forms.CharField(label="Mesaj", widget=forms.Textarea, max_length=4000)
+    body = forms.CharField(label="Mesaj", widget=forms.Textarea, max_length=4000, required=False)
+    attachment = forms.FileField(label="Fotografie sau mesaj vocal · 4 MiB", required=False,
+                                 widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,audio/webm"}))
 
-    def __init__(self, user, data):
-        super().__init__(data)
+    def __init__(self, user, data, files=None):
+        super().__init__(data, files)
         self.fields["recipient"] = recipient_field()
         self.fields["recipient"].required = False
         self.fields["room"] = RoomChoice(
@@ -42,6 +45,10 @@ class ChatForm(forms.Form):
         values = super().clean()
         if bool(values.get("room")) == bool(values.get("recipient")):
             raise forms.ValidationError("Alege un grup sau scrie un singur destinatar.")
+        if not values.get("body") and not values.get("attachment"):
+            raise forms.ValidationError("Scrie un mesaj sau atașează un fișier.")
+        if values.get("attachment"):
+            values["attachment"] = parse_attachment(values["attachment"])
         return values
 
 

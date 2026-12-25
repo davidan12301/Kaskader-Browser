@@ -39,8 +39,11 @@
 {% if title %}
 <h1>{{ title }}</h1>
 {% if app == "drive" %}
+<p>Stocare utilizată · {{ usage|filesizeformat }} din 10 MiB</p>
+<progress value="{{ usage }}" max="10485760" aria-label="Spațiu utilizat"></progress>
 <form method="post" action="/drive/upload/" enctype="multipart/form-data">{% csrf_token %}
 <label>Fișier privat · maximum 1 MiB per fișier, 10 MiB per cont<input type="file" name="file" required></label>
+{% if cloud %}<p><label><input style="width:auto" type="checkbox" name="cloud" value="yes"> Stochează acest fișier criptat în S3 în locul stocării locale</label></p>{% endif %}
 <button>Încarcă fișier</button></form><h2>Document nou</h2>
 {% endif %}
 {% if app == "browser" %}
@@ -52,8 +55,9 @@
 <article><small>{{ item.owner }} {% if item.recipient %}→ {{ item.recipient }}{% endif %} · {{ item.created }}</small>
 <div>{% if app == "browser" or app == "shorts" %}<a rel="noreferrer" href="{{ item.body }}">{{ item.body }}</a>{% else %}{{ item.body }}{% endif %}</div>
 {% if app == "drive" and item.storedfile %}
+<small>{% if item.storedfile.cloud_key %}S3 · criptat{% else %}Local{% endif %}</small>
 <a href="/drive/{{ item.pk }}/">Descarcă · {{ item.storedfile.size|filesizeformat }}</a>
-<details><summary>Șterge fișier</summary><form method="post" action="/drive/{{ item.pk }}/delete/">{% csrf_token %}<button>Confirmă ștergerea definitivă</button></form></details>
+<details><summary>Șterge fișier</summary><form method="post" action="/drive/{{ item.pk }}/delete/">{% csrf_token %}<button>Confirmă ștergerea</button></form></details>
 {% endif %}</article>
 {% empty %}Nu există înregistrări.{% endfor %}
 {% else %}

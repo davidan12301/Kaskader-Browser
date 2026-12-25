@@ -1,6 +1,6 @@
 import secrets
 
-from . import communication, catalog, chat_media
+from . import communication, catalog, chat_media, integrations
 from django import forms
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -160,14 +160,26 @@ def workspace(request, app):
         Entry.objects.create(owner=request.user, app=app, **form.cleaned_data)
         return redirect(request.path)
     if app == "mail":
+        folder = request.GET.get("folder")
+        if folder == "inbox":
+            entries = entries.filter(recipient=request.user)
+        elif folder == "sent":
+            entries = entries.filter(owner=request.user).exclude(recipient=None, delivery="")
+        elif folder == "drafts":
+            entries = entries.filter(owner=request.user, recipient=None, delivery="")
         return render(request, "mail.html", {
+            "filters": request.GET, "smtp": integrations.smtp_allowed(request.user),
             **communication.feed(entries, request.user, request.GET.get("page")), "app": app, "form": form, "title": title,
         })
+    drive = {}
     if app == "drive":
+        from django.db.models import Sum
+        drive = {"cloud": integrations.cloud_enabled(),
+                 "usage": entries.aggregate(total=Sum("storedfile__size"))["total"] or 0}
         entries = entries.select_related("storedfile").defer("storedfile__data")
     return render(request, "hub.html", {
         "title": title, "form": form, "app": app,
-        "entries": Paginator(entries.select_related("owner", "recipient").order_by("-id"), 50).get_page(request.GET.get("page")),
+        **drive, "entries": Paginator(entries.select_related("owner", "recipient").order_by("-id"), 50).get_page(request.GET.get("page")),
     })
 
 

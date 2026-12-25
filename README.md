@@ -32,8 +32,8 @@ Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile.
 | ID | Profil, TOTP, recuperare și revocare de sesiuni | Recuperare pentru pierderea telefonului și teste de abuz |
 | Browser | Favorite web private | Conectare opțională în Windows și Android prin furnizor OIDC cu PKCE, teste de navigare fără cont și sincronizare |
 | Chat | Mesaje directe, grupuri și notificări interne | Moderare și administrarea membrilor |
-| Mail | Ciorne și poștă internă | Integrare cu furnizor de test, verificarea livrării și a destinatarilor |
-| Drive | Documente și fișiere cu cote | Scanarea fișierelor și stocare criptată |
+| Mail | Ciorne, dosare și SMTP opțional | Verificarea livrării cu furnizor de test |
+| Drive | Documente, cote și S3 opțional | Scanarea fișierelor și test de restaurare |
 | Shorts | Colecții, linkuri și redare WebM privată | Procesare video izolată, moderare înainte de distribuire |
 | Market | Prețuri, căutare, editare și moderare | Istoric de moderare și contestații |
 | AI | Bibliotecă, rezumate și adaptor opțional Ollama | Validare pe un model local instalat |
@@ -82,7 +82,7 @@ Testele din `python -m django test ecosystem` verifică izolarea activității �
 Aplică migrarea 0005 cu `python -m django migrate`. Înregistrările existente se păstrează. Mesajele primite anterior apar inițial necitite.
 
 - **Chat** permite mesaje directe și grupuri fixe cu 2–20 de membri. Verifică lista de membri și numărul grupului înainte de trimitere. Prima pagină verifică mesajele la fiecare trei secunde. Reîncarcă pagina pentru grupurile noi. Notificările apar în aplicație, inclusiv în Hub la reîncărcare. Citirea se marchează individual.
-- **Mail** livrează exclusiv între conturi locale. Salvează ciorna cu subiect opțional, apoi specifică destinatarul și trimite o singură dată. Nu este conectat un serviciu SMTP.
+- **Mail** livrează implicit între conturi locale. Salvează ciorna cu subiect opțional, apoi specifică destinatarul și trimite o singură dată. Pentru opțiunea SMTP vezi etapa 13.
 - **Drive** păstrează separat documentele text și fișierele binare. Fiecare utilizator poate încărca până la 10 MiB de fișiere, maximum 1 MiB fiecare. Doar proprietarul poate descărca sau șterge fișierul. Ștergerea este definitivă.
 
 Folosește exclusiv date fictive. SQLite stochează conținutul în clar, fără scanare antivirus sau criptare integrală a conversațiilor. Verifică izolarea grupurilor, livrarea și cotele cu `python -m django test ecosystem`.
@@ -124,3 +124,26 @@ Reinstalează dependențele cu `pip install -r ecosystem/requirements.txt` pentr
 WebRTC folosește conexiuni directe, fără STUN sau TURN extern. Participanții pot afla adrese IP. Rețelele restrictive pot împiedica apelurile. Semnalizarea funcționează într-un singur proces Django. Ofertele expiră după un minut, apelurile după 30 de minute. Datele de semnalizare expirate se elimină la următoarea cerere. Serverul nu înregistrează fluxurile apelurilor. Atașamentele rămân stocate necriptat în SQLite. Nu există notificări de apel în fundal.
 
 Rulează `python -m django test ecosystem` pentru verificările de acces și izolare. Fluxul „Chat media checks” verifică în Chromium două sesiuni cu dispozitive simulate, inclusiv primirea unei înregistrări, conectarea video, recepția cadrelor, apelul audio și închiderea ambelor apeluri.
+
+### Etapa 13 · Mail și Drive
+
+Reinstalează dependențele cu `pip install -r ecosystem/requirements.txt`, aplică migrarea 0007 cu `python -m django migrate` și rulează `python -m django test ecosystem`. Configurația implicită păstrează poșta internă și fișierele locale. Folosește date fictive. Nu include secrete în repository.
+
+#### Poștă externă opțională
+
+Dosarele Primite, Expedieri și Ciorne filtrează mesajele contului curent. Primirea funcționează între conturi Kaskader. Pentru expediere externă de test, configurează în mediul serverului:
+
+- `KASKADER_SMTP_HOST` pentru serverul SMTP cu STARTTLS obligatoriu pe portul 587.
+- `KASKADER_SMTP_USER` și `KASKADER_SMTP_PASSWORD` din managerul de secrete.
+- `KASKADER_SMTP_FROM` pentru adresa verificată a expeditorului comun.
+- `KASKADER_SMTP_RECIPIENTS` pentru adresele exacte permise, separate prin virgulă.
+
+Doar utilizatorii staff pot confirma explicit o expediere externă. Sunt trimise subiectul și textul. Acceptarea SMTP nu garantează sosirea în inbox. Dacă răspunsul lipsește sau procesul se oprește, verifică jurnalul furnizorului înainte de a crea o nouă ciornă. O ciornă rezervată nu poate fi retrimisă automat sau intern. Importul IMAP nu este implementat.
+
+#### Fișiere criptate în Amazon S3
+
+Folosește un bucket privat de test cu acces public blocat și o identitate AWS autorizată doar pentru PutObject, GetObject și DeleteObject sub prefixul `kaskader/drive/`. SDK-ul folosește configurația de regiune și identitatea standard AWS. Configurează `KASKADER_DRIVE_BUCKET` și o cheie Fernet separată, persistentă, în `KASKADER_DRIVE_KEY`. Păstrează cheia în managerul de secrete cu copie de siguranță. Pierderea cheii sau schimbarea bucketului întrerupe accesul la obiectele vechi.
+
+Bifează opțiunea S3 pentru fiecare fișier nou. Serverul criptează conținutul înainte de transfer și îl decriptează numai după verificarea proprietarului. SQLite păstrează numele, dimensiunea și identificatorii obiectului. Fișierele existente rămân locale. Cota de 10 MiB se aplică împreună ambelor destinații. Nu există migrare automată sau fallback local la eroare.
+
+Ștergerea respectă politica de versiuni și retenție a bucketului. Operațiile S3 și SQLite nu sunt atomice împreună. Verifică eventualele obiecte orfane după întreruperi sau ștergerea conturilor. Testele folosesc transport SMTP simulat și răspunsuri S3 simulate, fără acces la conturi externe.

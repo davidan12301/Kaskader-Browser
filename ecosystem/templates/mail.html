@@ -1,7 +1,9 @@
 {% extends "hub.html" %}
 {% block content %}
 <h1>Mail</h1>
-<p>Poștă internă între conturi Kaskader ID. Mesajele rămân private până alegi un destinatar și le trimiți.</p>
+<nav aria-label="Dosare Mail"><a href="/apps/mail/">Toate</a><a href="?folder=inbox">Primite</a>
+<a href="?folder=sent">Expedieri</a><a href="?folder=drafts">Ciorne</a></nav>
+<p>Salvează o ciornă și alege destinatarul înainte de trimitere. {% if smtp %}Trimiterea externă este limitată la adresele aprobate.{% else %}Poșta internă folosește Kaskader ID.{% endif %}</p>
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>Salvează ciorna</button></form>
 {% include "messages.html" %}
 {% endblock %}

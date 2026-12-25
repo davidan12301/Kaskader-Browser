@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaskader · {{ title|default:"ID" }}</title>
+<style>
+body{background:#101925;color:#edf4ff;font:17px/1.5 system-ui;margin:5vh auto;padding:0 5%;max-width:760px}
+nav,section{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+nav{justify-content:space-between;border-bottom:1px solid #435162;padding-bottom:1rem}
+a{color:#82e4cd}article,section a{background:#1d2b3e;padding:1rem;border-radius:12px;overflow-wrap:anywhere;margin:1rem 0}
+section a{flex:1 0 35%;margin:0;text-decoration:none}small{display:block;color:#c5d5eb}
+input,textarea,button{font:inherit;border:0;border-radius:6px;padding:.6rem}
+input,textarea{box-sizing:border-box;width:100%;margin:.5rem 0}textarea{height:7rem}
+button{background:#82e4cd;color:#10212a;cursor:pointer} .errorlist{color:#ffafa8}
+article div{white-space:pre-wrap}
+</style>
+<nav><a href="/">Kaskader Hub</a>
+{% if user.is_authenticated %}{{ user.username }}
+<form action="/logout/" method="post">{% csrf_token %}<button>Deconectare</button></form>{% endif %}</nav>
+<main>
+{% if apps %}
+<h1>Aplicații</h1>
+<section>{% for slug, info in apps.items %}<a href="/apps/{{ slug }}/"><strong>{{ info.0 }}</strong><small>{{ info.1 }}</small></a>{% endfor %}</section>
+{% elif title %}
+<h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if app == "chat" %}Trimite{% elif app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button></form>
+<h2>Ultimele 50 de înregistrări</h2>
+{% for item in entries %}
+<article><small>{{ item.owner }} {% if item.recipient %}→ {{ item.recipient }}{% endif %} · {{ item.created }}</small>
+<div>{% if app == "browser" or app == "shorts" %}<a rel="noreferrer" href="{{ item.body }}">{{ item.body }}</a>{% else %}{{ item.body }}{% endif %}</div></article>
+{% empty %}Nu există înregistrări.{% endfor %}
+{% else %}
+<h1>Kaskader ID</h1>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if register %}Creează cont{% else %}Autentificare{% endif %}</button></form>
+<p>{% if register %}<a href="/login/">Am deja cont</a>{% else %}<a href="/register/">Creează un cont</a>{% endif %}</p>
+{% endif %}
+</main></html>

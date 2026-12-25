@@ -47,11 +47,12 @@ time{font-size:.9rem;color:var(--muted)}
 <b aria-label="Înregistrări personale">{{ card.total }}</b></div>
 <strong>{{ card.name }}</strong><small>{{ card.label }}</small></a>
 {% endfor %}
+<a href="/market/" class="tile"><div class="tools" style="margin:0;align-items:center">{% include "icon.html" with card=store_card %}<b>↗</b></div><strong>Market</strong><small>Aplicații și descărcări</small></a>
 <a href="/id/" class="tile">
 <div class="tools" style="margin:0;align-items:center">{% include "icon.html" with card=None %}<b>↗</b></div>
 <strong>Kaskader ID</strong><small>Profil și securitate</small></a>
 </div>
-<p><small>Numerele includ înregistrările tale și mesajele primite. În Market se numără doar anunțurile tale.</small></p>
+<p><small>Numerele includ înregistrările tale și mesajele primite. În Marketplace se numără doar anunțurile tale.</small></p>
 <div class="tools"><h2>Activitate recentă</h2><small>Ora UTC</small></div>
 {% for entry, name in activity %}
 <a class="row" href="/apps/{{ entry.app }}/">{{ name }} · {% if entry.owner_id != user.pk %}Mesaj primit{% elif entry.app == "chat" or entry.app == "mail" and entry.recipient_id %}Mesaj trimis{% elif entry.app == "market" %}Anunț publicat{% else %}Salvare{% endif %}

@@ -73,3 +73,17 @@ class Rating(models.Model):
             models.UniqueConstraint(fields=["entry", "author"], name="one_rating_per_user"),
             models.CheckConstraint(condition=models.Q(score__range=(1, 5)), name="rating_range"),
         ]
+
+
+class AppReview(models.Model):
+    slug = models.SlugField()
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    stars = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=500)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["slug", "author"], name="one_app_review"),
+            models.CheckConstraint(condition=models.Q(stars__range=(1, 5)), name="app_stars_range"),
+        ]

@@ -3,7 +3,7 @@
 video{width:100%;max-height:60vh} .social{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 {% endblock %}
 {% block content %}
-<a href="/apps/{{ item.app }}/{% if item.app == 'shorts' %}?community=1{% endif %}">← {{ item.app|capfirst }}</a>
+<a href="/apps/{{ item.app }}/{% if item.app == 'shorts' %}?community=1{% endif %}">← {% if item.app == "market" %}Marketplace{% else %}Shorts{% endif %}</a>
 <h1>{{ item.subject|default:item.app|capfirst }}</h1>
 <a href="/members/{{ item.owner }}/">@{{ item.owner }}</a> · {{ item.created }}
 {% if item.app == "shorts" %}

@@ -35,7 +35,7 @@ Cheia generată rămâne în mediul shell. Schimbarea ei invalidează sesiunile.
 | Mail | Ciorne, dosare și SMTP opțional | Verificarea livrării cu furnizor de test |
 | Drive | Documente, cote și S3 opțional | Scanarea fișierelor și test de restaurare |
 | Shorts | Colecții, linkuri și redare WebM privată | Procesare video izolată, moderare înainte de distribuire |
-| Market | Prețuri, căutare, editare și moderare | Istoric de moderare și contestații |
+| Marketplace | Prețuri, căutare, editare și moderare | Istoric de moderare și contestații |
 | AI | Bibliotecă, rezumate și adaptor opțional Ollama | Validare pe un model local instalat |
 | Hub | Aplicații fixate și activitate personală | Filtrare după aplicație și perioadă |
 
@@ -73,7 +73,7 @@ Rulările manuale ale fluxurilor Android și Windows din GitHub Actions verific�
 
 Aplică migrația 0004 cu `python -m django migrate`. Deschide pagina principală după autentificare. În „Personalizează ordinea”, selectează aplicațiile care apar primele pe toate dispozitivele conectate la același cont. Debifează toate opțiunile pentru ordinea inițială.
 
-Hub afișează numărul total al înregistrărilor proprii și al mesajelor primite, ultimele șase activități cu ora UTC, starea 2FA și numărul sesiunilor înregistrate active. Conținutul mesajelor și al documentelor rămâne în aplicațiile respective. Anunțurile altor membri apar în Market și sunt excluse din activitatea personală. Datele se actualizează la reîncărcare.
+Hub afișează numărul total al înregistrărilor proprii și al mesajelor primite, ultimele șase activități cu ora UTC, starea 2FA și numărul sesiunilor înregistrate active. Conținutul mesajelor și al documentelor rămâne în aplicațiile respective. Anunțurile altor membri apar în Marketplace și sunt excluse din activitatea personală. Datele se actualizează la reîncărcare.
 
 Testele din `python -m django test ecosystem` verifică izolarea activității și a preferințelor, protecția CSRF și limita de afișare.
 
@@ -87,13 +87,13 @@ Aplică migrarea 0005 cu `python -m django migrate`. Înregistrările existente 
 
 Folosește exclusiv date fictive. SQLite stochează conținutul în clar, fără scanare antivirus sau criptare integrală a conversațiilor. Verifică izolarea grupurilor, livrarea și cotele cu `python -m django test ecosystem`.
 
-### Etapele 7–9 · Shorts, Market și AI
+### Etapele 7–9 · Shorts, Market, Marketplace și AI
 
 Rulează `python -m django migrate` pentru migrarea 0006 și `python -m django test ecosystem` pentru teste. Datele deja salvate rămân disponibile. Cele trei module permit căutare și afișează 12 rezultate pe pagină.
 
 **Shorts** păstrează colecțiile în contul proprietarului. Completează opțional numele colecției și alege un link sau un clip WebM. Clipurile sunt private implicit și pot fi propuse comunității conform etapei 14. Clipurile au o limită de 5 MiB fiecare și 20 MiB cumulat pe cont, separat de cota Drive. Redarea acceptă cereri HTTP Range. Verificarea antetului WebM este preliminară. Folosește doar fișiere proprii de test. Nu există transcodare, scanare antivirus sau acces anonim.
 
-**Market** afișează anunțurile membrilor și prețul opțional în lei. Proprietarul poate edita și șterge. Alți membri pot raporta un anunț o singură dată până la soluționare. Conturile Django cu is_staff pot vedea coada de moderare, ascunde anunțuri, respinge raportări sau restabili anunțuri. Proprietarul vede în continuare propriul anunț ascuns. Editarea nu îl republică. Nu există procesare de plăți.
+**Marketplace** afișează anunțurile membrilor și prețul opțional în lei. Proprietarul poate edita și șterge. Alți membri pot raporta un anunț o singură dată până la soluționare. Conturile Django cu is_staff pot vedea coada de moderare, ascunde anunțuri, respinge raportări sau restabili anunțuri. Proprietarul vede în continuare propriul anunț ascuns. Editarea nu îl republică. Nu există procesare de plăți.
 
 **AI** permite reutilizarea textelor proprii și rezumarea extractivă offline prin frecvența cuvintelor. Rezumatul păstrează cel mult trei propoziții în ordinea inițială. Pentru generare opțională, configurează pe calculatorul serverului un serviciu Ollama cu un model deja instalat, dezactivează accesul cloud în Ollama și setează variabila KASKADER_OLLAMA_MODEL la numele modelului local înainte de pornirea Django. Fără variabilă, generarea este dezactivată. Aplicația contactează exclusiv 127.0.0.1:11434, doar după bifarea acordului și apăsarea butonului de generare. Verifică politica de confidențialitate a serviciului local înainte de utilizare. Aplicația nu salvează automat rezultatele. Testele adaptorului simulează răspunsul serviciului.
 
@@ -107,7 +107,7 @@ Nu sunt necesare migrări suplimentare. Rulează `python -m django test ecosyste
 
 ### Etapa 11 · Aplicații Kaskader în Browser
 
-Pe Windows alege „Aplicații” din pagina de start sau „Aplicații Kaskader” din meniu. Pe Android folosește butonul omonim de sub câmpul de căutare sau meniul. Panoul afișează Hub, Kaskader ID, Browser (marcaje), Chat, Mail, Drive, Shorts, Market și AI. Selectarea unei destinații deschide o filă nouă. La limita de 20 de file, închide mai întâi o filă.
+Pe Windows alege „Aplicații” din pagina de start sau „Aplicații Kaskader” din meniu. Pe Android folosește butonul omonim de sub câmpul de căutare sau meniul. Panoul afișează Hub, Kaskader ID, Browser (marcaje), Chat, Mail, Drive, Shorts, Market, Marketplace și AI. Selectarea unei destinații deschide o filă nouă. La limita de 20 de file, închide mai întâi o filă.
 
 Folosește serverul HTTPS de test și configurarea Android din etapa 3. Adresa rămâne fixă la https://localhost:8443. Autentificarea web și 2FA se desfășoară în fila aplicației. După autentificare revii la destinația aleasă inclusiv dacă ai creat între timp un cont. Revenirea acceptă doar cele nouă căi interne exacte. Navigarea obișnuită funcționează în continuare fără cont sau server local. Sincronizarea marcajelor se declanșează separat, manual.
 
@@ -148,13 +148,33 @@ Bifează opțiunea S3 pentru fiecare fișier nou. Serverul criptează conținutu
 
 Ștergerea respectă politica de versiuni și retenție a bucketului. Operațiile S3 și SQLite nu sunt atomice împreună. Verifică eventualele obiecte orfane după întreruperi sau ștergerea conturilor. Testele folosesc transport SMTP simulat și răspunsuri S3 simulate, fără acces la conturi externe.
 
-### Etapa 14 · Comunitatea Shorts și Market
+### Etapa 14 · Comunitatea Shorts și Marketplace
 
 Aplică migrarea 0008 cu `python -m django migrate`. Toate clipurile existente rămân private. Accesul la comunitate necesită autentificare.
 
-- **Profil**. Din Shorts sau Market, deschide „Profilul meu în comunitate”. Membrii pot vedea identificatorul, avatarul, descrierea opțională de maximum 240 de caractere și publicațiile vizibile. Datele de securitate și activitatea privată din Hub rămân separate.
+- **Profil**. Din Shorts sau Marketplace, deschide „Profilul meu în comunitate”. Membrii pot vedea identificatorul, avatarul, descrierea opțională de maximum 240 de caractere și publicațiile vizibile. Datele de securitate și activitatea privată din Hub rămân separate.
 - **Shorts**. Selectează „Distribuie în comunitate” pentru un WebM propriu și confirmă trimiterea la verificare. Linkurile externe rămân private. Un alt cont cu rol staff poate aproba sau respinge clipul în Moderare. După aprobare, membrii pot vedea și descărca materialul, inclusiv numele fișierului și al colecției. Retragerea oprește accesul celorlalți la server, fără a șterge eventualele copii deja descărcate. Comentariile și aprecierile redevin vizibile la republicare.
 - **Discuții**. Membrii pot aprecia sau retrage aprecierea, publica un comentariu de maximum 600 de caractere și raporta publicația. Autorii comentariilor și moderatorii le pot șterge. Moderatorii pot ascunde și restabili publicații.
-- **Market**. Fiecare membru poate modifica propria notă de la 1 la 5 pentru un anunț al altui membru. Media și numărul de note evaluează anunțul. Nu există verificare a achizițiilor.
+- **Marketplace**. Fiecare membru poate modifica propria notă de la 1 la 5 pentru un anunț al altui membru. Media și numărul de note evaluează anunțul. Nu există verificare a achizițiilor.
 
 Folosește numai materiale de test de încredere. Aprobarea manuală nu validează siguranța tehnică a fișierelor. Verifică fluxul cu trei conturi distincte (autor, moderator, cititor) și rulează `python -m django test ecosystem`.
+
+### Etapa 15 · Kaskader Market și Marketplace
+
+Aplică migrarea 0009 cu `python -m django migrate`. Deschide `/market/` în orice browser conectat la serverul local, inclusiv fără autentificare. Hub, bara de navigare și lansatoarele native au acces direct la catalog.
+
+| Destinație | Rută | Acces |
+| --- | --- | --- |
+| Market | `/market/` | Catalog web, capturi demonstrative, căutare, platforme și recenzii |
+| Browser | `/market/browser/` | Arhive de test Windows x64 și Android, când sunt disponibile |
+| Marketplace | `/apps/market/` | Anunțurile comunității, cu autentificare |
+
+Numele intern `market` al anunțurilor și ruta veche rămân pentru compatibilitate. Recenziile aplicațiilor sunt independente de evaluările anunțurilor. Fiecare cont poate publica, modifica sau șterge o recenzie per aplicație. Textul și numele de utilizator sunt vizibile inclusiv fără autentificare.
+
+**Instalare web.** Deschide fișa aplicației pe HTTPS sau localhost. Folosește butonul de instalare când apare sau meniul browserului. Fiecare aplicație are manifest și identificator propriu. Pentru Browser, versiunea web deschide marcajele. Modulele web folosesc versiunea curentă de pe server la reîncărcare și nu funcționează offline. Instalarea depinde de browser și sistemul de operare.
+
+**Pachete native.** Doar Browser are în prezent pachete native. Catalogul indică arhivele ZIP temporare din GitHub Actions. Descărcarea necesită autentificare GitHub. Pachetul Windows este portabil și nesemnat. APK-ul este de depanare. Nu sunt versiuni stabile sau instalatoare de producție. Verifică SHA-256 al arhivei ZIP cu `Get-FileHash -Algorithm SHA256` în PowerShell sau `sha256sum` pe Linux. Integritatea arhivei nu înlocuiește semnătura editorului. Actualizarea nativă este manuală.
+
+La schimbarea buildurilor, verifică rezultatul testelor, commitul, ID-urile, dimensiunile, digesturile și expirarea prin API-ul GitHub Actions înainte să modifici `ecosystem/packages.py`. Arhivele expirate sunt ascunse automat. Ștergerea anticipată din GitHub necesită actualizarea catalogului. Nu publica automat artefacte de test ca versiuni stabile.
+
+Rulează `python -m django test ecosystem` pentru verificarea rutelor, izolării, filtrelor, expirării și recenziilor. Capturile din `ecosystem/previews/` provin dintr-o bază temporară cu date fictive.

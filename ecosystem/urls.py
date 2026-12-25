@@ -1,8 +1,13 @@
 from django.urls import path
 
-from . import views, community, integrations, chat_media, security, sync, communication, catalog
+from . import store, views, community, integrations, chat_media, security, sync, communication, catalog
 
 urlpatterns = [
+    path("market/", store.index),
+    path("market/<slug:slug>/", store.detail),
+    path("market/<slug:slug>/preview.jpg", store.preview),
+    path("market/<slug:slug>/manifest.webmanifest", store.manifest),
+    path("market/<slug:slug>/<int:size>.png", store.icon),
     path("members/<str:username>/", community.member),
     path("discussion/<int:pk>/", community.discussion),
     path("shorts/<int:pk>/publication/", community.publication),

@@ -1,0 +1,97 @@
+{% extends "hub.html" %}
+{% block styles %}
+body{max-width:1160px}
+main,main.guest{max-width:100%;padding:0;border:0;box-shadow:none;background:none;margin:2rem auto}
+.hero{background:linear-gradient(115deg,#122745,#124e55);color:white;position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:clamp(1.3rem,5vw,3rem)}
+.hero:after{content:"K";position:absolute;right:2%;top:50%;transform:translateY(-55%) rotate(12deg);font-size:18rem;font-weight:900;color:#9cfce41a;z-index:-1}
+.hero h1{font-size:clamp(2rem,5vw,3.4rem);margin:.6rem 0}
+.hero p{max-width:34rem}
+.hero small{color:#92f1d7;font-weight:700;letter-spacing:.14em}
+.hero a{color:#a9f8e7;font-weight:650}
+.filters,.line{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.filters{margin:1.6rem 0}
+.filters input{flex:1;min-width:min(210px,100%);margin:0}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:1rem}
+.app{display:flex;flex-direction:column;gap:.7rem;border-radius:18px;border:1px solid var(--line);background:var(--panel);padding:1.2rem;text-decoration:none;color:var(--ink)}
+.app:hover{border-color:var(--accent)}
+.app strong{font-size:1.15rem}
+.app small{flex:1}
+.app svg{width:48px;height:48px;border-radius:14px;padding:11px;color:white;background:var(--badge)}
+.tag{color:var(--accent);font-weight:600;font-size:.9rem}
+.cta{border-radius:10px;padding:.7rem 1rem;background:#76e1c7;color:#0b1220!important;text-decoration:none}
+code{font-size:.84rem;overflow-wrap:anywhere}
+{% endblock %}
+{% block content %}
+{% if product %}
+<p><a href="/market/">← Toate aplicațiile</a></p>
+<section class="hero">
+<small>KASKADER MARKET</small>
+<h1>Kaskader {{ product.name }}</h1><p>{{ product.description }}</p>
+<div class="line"><a class="cta" href="{{ product.path }}">{% if product.slug == "browser" %}Deschide marcajele{% else %}Deschide aplicația{% endif %}</a>
+<button id="install" hidden>Instalează aplicația web</button></div>
+</section>
+<p id="install-note" role="status">Pentru acces rapid, folosește opțiunea de instalare sau „Adaugă pe ecranul principal” din meniul browserului, dacă este disponibilă. Aplicațiile web necesită conexiune la server.</p>
+<script nonce="{{ request.nonce }}">
+const installButton = document.getElementById("install");
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installButton.hidden = false;
+    installButton.onclick = async () => {
+        installButton.hidden = true;
+        await event.prompt();
+    };
+});
+window.addEventListener("appinstalled", () => {
+    document.getElementById("install-note").textContent = "Aplicația web a fost instalată.";
+});
+</script>
+{% if product.slug == "browser" %}
+<h2>Descărcări pentru testare</h2>
+<p>Versiuni experimentale, fără actualizări automate. Arhivele ZIP din GitHub Actions necesită autentificare GitHub. Compară SHA-256 al arhivei înainte de extragere.</p>
+<div class="shelf">
+{% for package in packages %}
+<article>
+<small>TEST · {{ package.size|filesizeformat }}</small><h3>{{ package.label }}</h3>
+<p>{{ package.note }}</p>
+<a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}/artifacts/{{ package.artifact }}" rel="noreferrer">Descarcă ZIP din GitHub ↗</a>
+<details><summary>Verifică arhiva</summary><code>{{ package.digest }}</code>
+<p><a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}">Rezultatele testelor</a></p></details>
+</article>
+{% empty %}<p>Nu există arhive de test disponibile.</p>{% endfor %}
+</div>
+{% endif %}
+<h2>Previzualizare web</h2>
+<img loading="lazy" style="display:block;width:100%;border-radius:16px" alt="Interfața web Kaskader {{ product.name }} cu date demonstrative" src="/market/{{ product.slug }}/preview.jpg">
+<h2>Recenzii · {{ stats.total }}{% if stats.total %} · {{ stats.mean|floatformat:1 }} / 5{% endif %}</h2>
+{% if user.is_authenticated %}
+<details {% if form.errors %}open{% endif %}><summary>{% if own %}Editează recenzia{% else %}Scrie o recenzie{% endif %}</summary>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>Publică recenzia cu numele @{{ user.username }}</button></form>
+{% if own %}<form method="post">{% csrf_token %}<button name="action" value="delete">Șterge recenzia mea</button></form>{% endif %}</details>
+{% else %}<a href="/login/?next=/market/{{ product.slug }}/">Conectează-te pentru a scrie o recenzie</a>{% endif %}
+{% include "pagination.html" %}
+{% for review in entries %}<article><strong>@{{ review.author }} · {{ review.stars }}/5</strong><p>{{ review.text }}</p></article>{% endfor %}
+{% else %}
+<section class="hero">
+<small>APLICAȚII OFICIALE</small>
+<h1>Kaskader Market</h1>
+<p>Descoperă aplicațiile Kaskader și descarcă versiunile de test ale browserului.</p>
+<div class="line"><a class="cta" href="/market/browser/">Kaskader Browser →</a>
+<a href="/apps/market/">Cauți anunțuri? Marketplace ↗</a></div>
+</section>
+<form class="filters" method="get">
+<input name="q" maxlength="80" aria-label="Caută aplicații" placeholder="Caută o aplicație" value="{{ query }}">
+<select name="platform" aria-label="Platformă"><option value="web">Aplicații web</option>
+<option value="windows" {% if platform == "windows" %}selected{% endif %}>Windows</option>
+<option value="android" {% if platform == "android" %}selected{% endif %}>Android</option></select>
+<button>Caută</button></form>
+<div class="shelf">
+{% for app in products %}
+<a class="app" href="/market/{{ app.slug }}/" style="--badge:{{ app.color }}">
+<span class="line">{% include "icon.html" with card=app %}<strong>Kaskader {{ app.name }}</strong></span>
+<small>{{ app.description }}</small>
+<span class="tag">Web{% if app.slug == "browser" %}{% for package in packages %} · {{ package.platform|capfirst }} (test){% endfor %}{% endif %} ↗</span>
+</a>
+{% empty %}<p>Nicio aplicație disponibilă pentru această selecție. <a href="/market/">Șterge filtrele</a></p>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

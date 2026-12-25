@@ -218,4 +218,4 @@ def stream(request, pk):
 @require_GET
 def edit(request, pk):
     item = get_object_or_404(Entry, pk=pk, owner=request.user, app="market")
-    return render(request, "listing.html", {"form": Listing(instance=item), "title": "Market"})
+    return render(request, "listing.html", {"form": Listing(instance=item), "title": "Marketplace"})

@@ -1,6 +1,6 @@
 {% extends "hub.html" %}
 {% block content %}
-<a href="/apps/shorts/?community=1">Shorts</a> · <a href="/apps/market/">Market</a>
+<a href="/apps/shorts/?community=1">Shorts</a> · <a href="/apps/market/">Marketplace</a>
 <h1>{{ member.profile.avatar|default:"🌙" }} @{{ member.username }}</h1>
 <p>{{ member.profile.bio }}</p>
 {% if member == user %}
@@ -12,7 +12,7 @@
 <h2>Publicații vizibile membrilor</h2>
 {% include "pagination.html" %}
 {% for item in entries %}
-<article><small>{{ item.app|capfirst }} · {{ item.created }}</small>
+<article><small>{% if item.app == "market" %}Marketplace{% else %}Shorts{% endif %} · {{ item.created }}</small>
 <a href="/discussion/{{ item.pk }}/">{{ item.subject|default:item.body|truncatechars:100 }}</a></article>
 {% empty %}Nicio publicație.{% endfor %}
 {% endblock %}

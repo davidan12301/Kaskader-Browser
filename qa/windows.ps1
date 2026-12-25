@@ -30,7 +30,7 @@ try {
     $check.Start()
     $launcher.PerformClick()
     $check.Dispose()
-    foreach ($name in "Hub","Kaskader ID","Browser","Chat","Mail","Drive","Shorts","Market","AI") {
+    foreach ($name in "Hub","Kaskader ID","Browser","Chat","Mail","Drive","Shorts","Market","Marketplace","AI") {
         if ($name -notin $script:apps) { throw "Missing app $name" }
     }
     $sync = $menu.Items | Where-Object Text -eq 'Sincronizează marcajele'

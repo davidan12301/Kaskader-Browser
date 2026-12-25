@@ -9,7 +9,11 @@
 <path d="M2 19V6q0-2 2-2h6l3 3h7q2 0 2 2v10q0 1-2 1H4q-2 0-2-1zM2 11h20"/>
 {% elif card.slug == "shorts" %}
 <rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 8v8l6-4z"/>
-{% elif card.slug == "market" %}
+{% elif card.slug == "store" or card.slug == "market" and card.name == "Market" %}
+<path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/>
+{% elif card.slug == "hub" %}
+<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+{% elif card.slug == "market" or card.slug == "marketplace" %}
 <path d="M3 9l2-6h14l2 6q-3 5-6 0-3 5-6 0-3 5-6 0zM5 11v10h14V11M10 21v-6h4v6"/>
 {% elif card.slug == "ai" %}
 <path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zM19 2v6M16 5h6"/>

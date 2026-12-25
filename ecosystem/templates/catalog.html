@@ -30,7 +30,7 @@ button.danger{background:#702f41;color:white}
 <label><input type="checkbox" name="consent" value="yes"> Permit trimiterea acestui text la {{ model }} prin Ollama pe server</label>
 <button name="action" value="generate">Generează răspuns</button>
 {% endif %}
-{% else %}<button>{% if app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button>{% endif %}
+{% else %}<button>{% if app == "market" %}Publică în Marketplace{% else %}Salvează{% endif %}</button>{% endif %}
 </form>
 {% if result %}<h2>Rezultat</h2><article class="result">{{ result }}</article>{% endif %}
 <form class="actions" method="get"><input name="q" aria-label="Caută" placeholder="Caută în {{ title }}" value="{{ query }}" maxlength="120">

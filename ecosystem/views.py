@@ -23,7 +23,7 @@ APPS = {
     "mail": ("Mail", "Poștă internă și ciorne"),
     "drive": ("Drive", "Documente și fișiere"),
     "shorts": ("Shorts", "Clipuri și colecții"),
-    "market": ("Market", "Anunț vizibil tuturor membrilor"),
+    "market": ("Marketplace", "Anunțuri și cumpărături"),
     "ai": ("AI", "Rezumate și instrucțiuni"),
 }
 
@@ -36,6 +36,8 @@ def private(get_response):
         response["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'"
         )
+        if request.path.startswith("/market/"):
+            response["Content-Security-Policy"] += "; manifest-src 'self'; img-src 'self'"
         if request.path == "/apps/shorts/" or request.path.startswith("/discussion/"):
             response["Content-Security-Policy"] += "; media-src 'self'"
         response["Content-Security-Policy"] += f"; script-src 'nonce-{request.nonce}'"
@@ -55,7 +57,8 @@ class Registration(UserCreationForm):
 @require_http_methods(["GET", "POST"])
 def account(request, register=False):
     target = request.GET.get("next", "/")
-    if target not in {"/", "/id/", *(f"/apps/{slug}/" for slug in APPS)}:
+    from .store import CATALOG
+    if target not in {"/", "/id/", *(f"/market/{slug}/" for slug in CATALOG), *(f"/apps/{slug}/" for slug in APPS)}:
         target = "/"
     suffix = f"?next={target}" if target != "/" else ""
     if request.user.is_authenticated:
@@ -119,7 +122,7 @@ def hub(request):
     cards.sort(key=lambda card: not card["pinned"])
     recent = personal.only("app", "created", "owner_id", "recipient_id").order_by("-created", "-id")[:6]
     return render(request, "dashboard.html", {
-        "title": "Hub", "profile": profile, "cards": cards,
+        "store_card": {"slug": "store"}, "title": "Hub", "profile": profile, "cards": cards,
         "sessions": devices(request.user).count(),
         "unread": communication.unread(personal.filter(app__in=["chat", "mail"]), request.user).count(),
         "activity": [(entry, APPS[entry.app][0]) for entry in recent],

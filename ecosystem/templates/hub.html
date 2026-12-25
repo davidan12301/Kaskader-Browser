@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kaskader · {{ title|default:"ID" }}</title>
+{% if product %}<link rel="manifest" href="/market/{{ product.slug }}/manifest.webmanifest">{% endif %}
 <script nonce="{{ request.nonce }}">
 (() => {
   const system = matchMedia("(prefers-color-scheme: light)");
@@ -31,10 +32,11 @@
 </style>
 <nav><a class="brand" href="/">
 <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="var(--accent)"/><path fill="var(--bg)" d="M10 8h6v10L26 8h8L22 20l12 12h-8L16 22v10h-6z"/></svg>Kaskader Hub</a>
+<a href="/market/">Market</a>
 <select id="theme" hidden aria-label="Temă"><option value="auto">Sistem</option><option value="light">Luminoasă</option><option value="dark">Întunecată</option></select>
 {% if user.is_authenticated %}<a href="/id/">Kaskader ID · {{ user.username }}</a>
 <form action="/logout/" method="post">{% csrf_token %}<button>Deconectare</button></form>{% endif %}</nav>
-<main{% if not user.is_authenticated %} class="guest"{% endif %}>
+<main{% if not user.is_authenticated and title != "Market" and not product %} class="guest"{% endif %}>
 {% block content %}
 {% if title %}
 <h1>{{ title }}</h1>
@@ -49,7 +51,7 @@
 {% if app == "browser" %}
 <form method="post" action="/sync/code/">{% csrf_token %}<button>Generează cod de sincronizare</button></form>
 {% endif %}
-<form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if app == "chat" %}Trimite{% elif app == "market" %}Publică în Market{% else %}Salvează{% endif %}</button></form>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>{% if app == "chat" %}Trimite{% elif app == "market" %}Publică în Marketplace{% else %}Salvează{% endif %}</button></form>
 <h2>Înregistrări</h2>{% include "pagination.html" %}
 {% for item in entries %}
 <article><small>{{ item.owner }} {% if item.recipient %}→ {{ item.recipient }}{% endif %} · {{ item.created }}</small>

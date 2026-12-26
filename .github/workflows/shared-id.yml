@@ -71,5 +71,6 @@ jobs:
           if sudo systemctl start kaskader-monitor; then exit 1; fi
           sudo journalctl -u kaskader-monitor -p err --no-pager | grep -F 'Kaskader check failed: HTTPS'
           sudo systemctl start kaskader-id
-          python -m shared_id.check_https
+          curl --fail --silent --show-error --noproxy '*' --cacert "$KASKADER_TLS_CERT" \
+            --retry 5 --retry-connrefused --max-time 8 "https://$KASKADER_HOST/login/" -o /dev/null
           sudo systemctl start kaskader-monitor

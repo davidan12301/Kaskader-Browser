@@ -166,6 +166,14 @@ def workspace(request, app):
         return redirect(request.path)
     if app == "mail":
         folder = request.GET.get("folder")
+        if folder == "external":
+            if not request.user.is_staff:
+                raise Http404
+            letters = request.user.externalletter_set.order_by("-id")
+            return render(request, "mail.html", {
+                "external": True, "title": title, "app": app, "filters": request.GET,
+                "entries": Paginator(letters, 25).get_page(request.GET.get("page")),
+            })
         if folder == "inbox":
             entries = entries.filter(recipient=request.user)
         elif folder == "sent":

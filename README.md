@@ -334,3 +334,23 @@ Browserul reverifică lista la 15 secunde pentru a recupera eventuale semnale pi
 Pe serverul comun, procesele Gunicorn folosesc aceeași instanță Redis pentru semnalizare. Fiecare apel rezervă ambii participanți printr-o tranzacție Redis. Invitația expiră după 60 de secunde, iar după acceptare starea expiră după 30 de minute. Citirea stării nu prelungește durata. Protejează accesul la Redis deoarece descrierile SDP pot conține adrese de rețea. Verifică politica de persistență Redis, inclusiv copiile sale. Fluxurile audio și video circulă direct între participanți.
 
 Actualizează împreună directoarele ecosystem și shared_id și repornește serviciul după încheierea apelurilor active. Instalările locale păstrează semnalizarea în memoria procesului. Testele automate folosesc dispozitive media simulate în Chromium și testează separat semnalizarea prin Redis. Nu este configurat un releu TURN. Rețelele restrictive pot împiedica stabilirea apelului.
+
+## Etapa 28 — Kaskader Mail, dosarul Primite extern
+
+Funcția opțională importă INBOX dintr-o căsuță dedicată pentru un singur cont Kaskader ID activ cu rol staff. Destinatarul este configurat de administrator. Antetele From și To nu stabilesc drepturi de acces. Mesajele sunt disponibile în Mail → Primite extern. Poșta internă și expedierea SMTP cu confirmare și destinatari aprobați rămân separate.
+
+1. Fă o copie de siguranță, actualizează aplicația și aplică migrarea 0010 conform etapei 22. Repornește serviciul web.
+2. Pe o gazdă autorizată pentru acces la furnizor, creează /etc/kaskader/imap.env, deținut de root cu permisiuni 0600. Definește KASKADER_IMAP_HOST (nume DNS), KASKADER_IMAP_USER, KASKADER_IMAP_PASSWORD (parolă de aplicație) și KASKADER_IMAP_OWNER_ID (ID numeric al contului staff). Verifică asocierea căsuței cu persoana autorizată înainte de activare. Nu introduce aceste date în Git.
+3. Instalează unitățile din proiect. Testează prima dată cu o căsuță dedicată testelor. Activarea conectează serviciul de import la furnizor prin IMAP cu TLS pe portul 993. Acesta rulează separat de serverul web restricționat la rețeaua locală.
+
+```sh
+sudo install -m 644 shared_id/kaskader-mail.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start kaskader-mail.service
+sudo journalctl -u kaskader-mail.service -n 20
+sudo systemctl enable --now kaskader-mail.timer
+```
+
+Fiecare rulare importă cel mult 50 de mesaje în ordine crescătoare după UID, fără să le marcheze citite sau să le șteargă la furnizor. Următoarea rulare are loc după aproximativ cinci minute. Dacă furnizorul schimbă UIDVALIDITY, mesajele pot fi importate din nou. Schimbarea contului destinatar reia importul pentru noul proprietar. Copiile anterioare rămân în PostgreSQL și în arhivele de siguranță. Stabilește o politică de retenție și monitorizează spațiul.
+
+Se afișează până la 16.000 de caractere de text simplu. Pentru mesaje mai mari de 512 KiB sau fără text simplu, consultă originalul la furnizor. Atașamentele și conținutul HTML nu sunt afișate. Furnizorii care acceptă exclusiv OAuth nu sunt compatibili. Pentru oprire rulează `sudo systemctl disable --now kaskader-mail.timer` și oprește serviciul dacă rulează deja.

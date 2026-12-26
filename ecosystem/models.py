@@ -87,3 +87,17 @@ class AppReview(models.Model):
             models.UniqueConstraint(fields=["slug", "author"], name="one_app_review"),
             models.CheckConstraint(condition=models.Q(stars__range=(1, 5)), name="app_stars_range"),
         ]
+
+
+class ExternalLetter(models.Model):
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE)
+    mailbox = models.CharField(max_length=64)
+    uid = models.PositiveBigIntegerField()
+    sender = models.CharField(max_length=254)
+    subject = models.CharField(max_length=200)
+    body = models.TextField()
+    imported = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["recipient", "mailbox", "uid"],
+                                               name="unique_inbound_uid")]

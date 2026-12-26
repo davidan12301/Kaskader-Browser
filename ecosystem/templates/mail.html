@@ -2,8 +2,18 @@
 {% block content %}
 <h1>Mail</h1>
 <nav aria-label="Dosare Mail"><a href="/apps/mail/">Toate</a><a href="?folder=inbox">Primite</a>
-<a href="?folder=sent">Expedieri</a><a href="?folder=drafts">Ciorne</a></nav>
+<a href="?folder=sent">Expedieri</a><a href="?folder=drafts">Ciorne</a>{% if user.is_staff %}<a href="?folder=external">Primite extern</a>{% endif %}</nav>
+{% if external %}
+<h2>Primite extern</h2>
+<p>Expeditorii nu sunt verificați. Afișăm doar textul, fără atașamente.</p>
+{% include "pagination.html" %}
+{% for letter in entries %}
+<article><small>Importat {{ letter.imported }} · {{ letter.sender|default:"Expeditor necunoscut" }}</small>
+<h3>{{ letter.subject|default:"Fără subiect" }}</h3><div>{{ letter.body|linebreaksbr }}</div></article>
+{% empty %}<p>Nu există mesaje importate.</p>{% endfor %}
+{% else %}
 <p>Salvează o ciornă și alege destinatarul înainte de trimitere. {% if smtp %}Trimiterea externă este limitată la adresele aprobate.{% else %}Poșta internă folosește Kaskader ID.{% endif %}</p>
 <form method="post">{% csrf_token %}{{ form.as_div }}<button>Salvează ciorna</button></form>
 {% include "messages.html" %}
+{% endif %}
 {% endblock %}

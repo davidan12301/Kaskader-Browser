@@ -26,7 +26,9 @@ except ValueError:
 
 ALLOWED_HOSTS = [host]
 SECURE_SSL_REDIRECT = True
-SECURE_HSTS_SECONDS = 3600
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_NAME = "__Host-kaskader_session"
 CSRF_COOKIE_NAME = "__Host-kaskader_csrf"
 DATABASES = {"default": {
@@ -40,3 +42,4 @@ CACHES = {"default": {
     "LOCATION": "redis://127.0.0.1:6379/0",
     "KEY_PREFIX": "kaskader",
 }}
+MIDDLEWARE = ["shared_id.middleware.validate_host", *MIDDLEWARE]

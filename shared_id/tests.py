@@ -1,3 +1,4 @@
+from unittest import skipUnless
 import secrets
 from django.conf import settings
 from django.core.cache import cache, caches
@@ -6,6 +7,7 @@ from django.test import Client, TestCase
 from ecosystem.models import Device
 
 
+@skipUnless(settings.SETTINGS_MODULE == "shared_id.settings", "Requires shared ID profile")
 class SharedIdentity(TestCase):
     def setUp(self):
         self.host = settings.ALLOWED_HOSTS[0]
@@ -15,7 +17,7 @@ class SharedIdentity(TestCase):
     def post(self, client, path, **fields):
         client.get(path if path.startswith(("/login/", "/register/")) else "/id/", secure=True)
         fields["csrfmiddlewaretoken"] = client.cookies[settings.CSRF_COOKIE_NAME].value
-        return client.post(path, fields, secure=True)
+        return client.post(path, fields, secure=True, HTTP_ORIGIN=f"https://{self.host}")
 
     def test_two_sessions(self):
         password = secrets.token_urlsafe(32)

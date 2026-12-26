@@ -190,3 +190,13 @@ Market prezintă separat Browser, care are propriile pachete native, și lansato
 Pentru reproducere, din rădăcina proiectului rulează `python -m launchers.build windows /tmp/kaskader-shortcuts`. Pentru Android copiază directorul `launchers/android` într-un director de lucru nou, rulează `python -m launchers.build android DIRECTOR` și apoi `gradle -p DIRECTOR assembleDebug` cu Java 17, Gradle 8.9 și SDK 35. Sursa rutelor este `ecosystem/products.py`.
 
 Fluxul „Kaskader app launchers” verifică scurtăturile cu Windows Script Host, verifică semnăturile APK și pornește lansatoarele într-un emulator temporar. Testul urmărește destinația cererii Android VIEW. Disponibilitatea serverului și autentificarea se verifică separat.
+
+## Etapa 17 — Kaskader Suite Test
+
+Pachetele de test includ Python, Django și un server care ascultă doar pe 127.0.0.1. Descarcă arhiva din GitHub Actions după autentificare și extrage fișierele. Artefactele expiră. Folosește date de test.
+
+- **Windows x64** — rulează `Kaskader-Suite-Test-x64.exe` și alege Kaskader Hub din meniul Start → Kaskader Suite Test. Păstrează consola deschisă cât timp lucrezi. Modulele se deschid în browserul implicit pe portul 8765. Kaskader Browser are o scurtătură separată. Oprește serverul cu Ctrl+C înainte de dezinstalare. Datele și cheile rămân în `%LOCALAPPDATA%\Kaskader\SuiteTest`.
+- **Android** — instalează `Kaskader-Suite-Test.apk` pe un dispozitiv de test ARM64 sau un emulator x86_64. Deschide Market și intră în Hub. Browser se instalează separat. APK-ul folosește o semnătură de depanare care se poate schimba între compilări. Dezinstalarea șterge datele locale.
+- Creează un Kaskader ID în fiecare instalare. Hub, Chat, Mail, Drive, AI, Shorts, Marketplace și Market folosesc același spațiu local pe dispozitiv. Nu există sincronizare între dispozitive. Lansatoarele HTTPS din etapa 16 necesită serverul lor separat. Serviciile externe și apelurile audio/video nu sunt validate în aceste pachete.
+
+Pentru reproducere, pornește manual workflow-urile `windows-custom.yml` și `mobile-suite.yml`. Pe Windows, `installer/test.ps1` verifică instalarea, scurtăturile, catalogul, accesul protejat și dezinstalarea. Pe Android, `installer/mobile-check.sh` verifică deschiderea catalogului în emulator. Verifică separat fluxurile cu autentificare pe dispozitiv înainte de distribuție.

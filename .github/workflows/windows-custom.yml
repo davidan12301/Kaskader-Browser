@@ -83,19 +83,19 @@ jobs:
         timeout-minutes: 2
         run: ./qa/windows.ps1
       - uses: actions/setup-python@v5
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/app-launchers'
+        if: github.event_name == 'workflow_dispatch'
         with:
           python-version: '3.12'
       - name: Compile per-user suite installer
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/app-launchers'
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: ./installer/build.ps1
       - name: Verify installation, local server, routes and uninstall
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/app-launchers'
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: ./installer/test.ps1
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/app-launchers'
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Kaskader-Suite-Windows-Test
           path: installer/output/Kaskader-Suite-Test-x64.exe

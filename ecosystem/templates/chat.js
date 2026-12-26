@@ -95,7 +95,9 @@
         el("voice").disabled = el("video").disabled = true;
         el("accept").hidden = true;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({audio:true, video});
+            const media = await navigator.mediaDevices.getUserMedia({audio:true, video});
+            if (incoming && incoming !== call) { stop(media); return; }
+            stream = media;
             control("mute", stream.getAudioTracks()[0], "microfonul");
             control("camera", stream.getVideoTracks()[0], "camera");
             const pc = peer = new RTCPeerConnection({iceServers:[]});
@@ -125,7 +127,10 @@
             el("hang").hidden = false;
             if (peer && peer.connectionState !== "connected") deadline = setTimeout(() => end("Conexiune expirată."), 60000);
             note(incoming ? "Conectare…" : "Se apelează " + to);
-        } catch { end("Apel indisponibil. Verifică destinatarul și permisiunile."); }
+        } catch {
+            // Another device may already have answered the same invitation.
+            reset("Apel indisponibil. Verifică destinatarul și permisiunile.");
+        }
         finally { busy = false; }
     }
     el("voice").onclick = () => begin(false);

@@ -76,7 +76,10 @@ class SharedIdentity(TestCase):
 
     def test_shared_calls(self):
         from django.contrib.auth.models import User
-        from .calls import key
+        from unittest.mock import patch
+        prefix = secrets.token_hex(16)
+        def key(pk):
+            return f"test:{prefix}:{pk}"
         from .live import connection
 
         users = [User.objects.create_user(name) for name in ("alice", "bob", "dan")]
@@ -87,7 +90,7 @@ class SharedIdentity(TestCase):
         def signal(index, action, **data):
             return clients[index].post("/chat/signal/", {"action": action, **data}, secure=True)
 
-        with connection() as redis:
+        with patch("shared_id.calls.key", key), connection() as redis:
             keys = [key(u.pk) for u in users]
             try:
                 call = signal(0, "offer", to="bob", sdp="v=0 offer", video="1").json()

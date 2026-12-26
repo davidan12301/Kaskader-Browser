@@ -58,8 +58,8 @@ class SharedIdentity(TestCase):
         room = Room.objects.create(name="Private")
         room.members.add(alice, bob)
         response = receiver.get("/chat/events/", secure=True)
-        self.addCleanup(response.close)
         events = iter(response.streaming_content)
+        self.addCleanup(events.close)
         self.assertEqual(next(events), b"data: refresh\n\n")
         with connection() as redis, redis.pubsub() as outsider:
             outsider.subscribe(f"kaskader:chat:{dan.pk}")

@@ -19,9 +19,15 @@ details{padding:0 1rem 1rem;border:1px solid var(--line);border-radius:12px}
 <script nonce="{{ nonce }}">
 const feed = document.querySelector("#messages");
 const statusLine = document.querySelector("#status");
+let timer, stream, busy = false, queued = false, live = false;
 async function refresh() {
+    if (busy) { queued = true; return; }
+    busy = true;
+    clearTimeout(timer);
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 10000);
     try {
-        const result = await fetch("?feed=1", {cache:"no-store"});
+        const result = await fetch("?feed=1", {cache:"no-store", signal:controller.signal});
         if (result.redirected) {
             location.replace("/login/");
             return;
@@ -39,13 +45,35 @@ async function refresh() {
             feed.replaceChildren(fragment.content);
         }
         document.title = "(" + header.dataset.unread + ") Kaskader · Chat";
-        statusLine.textContent = "Mesaje necitite · " + header.dataset.unread;
+        statusLine.textContent = (live ? "În timp real · " : "") + "Mesaje necitite · " + header.dataset.unread;
     } catch {
         statusLine.textContent = "Conexiune întreruptă. Reîncercăm automat.";
     }
-    setTimeout(refresh, 3000);
+    clearTimeout(deadline);
+    busy = false;
+    timer = setTimeout(refresh, queued ? 0 : live ? 15000 : 3000);
+    queued = false;
 }
-setTimeout(refresh, 3000);
+timer = setTimeout(refresh, 3000);
+{% if live %}
+if (window.EventSource) {
+    stream = new EventSource("/chat/events/");
+    stream.onmessage = () => { live = true; refresh(); };
+    stream.onerror = () => {
+        live = false;
+        if (!busy) { clearTimeout(timer); timer = setTimeout(refresh, 3000); }
+    };
+    stream.addEventListener("fallback", () => {
+        stream.close();
+        live = false;
+        refresh();
+    });
+    stream.addEventListener("expired", () => {
+        stream.close();
+        location.replace("/login/");
+    });
+}
+{% endif %}
 </script>
 {% endif %}
 {% endblock %}

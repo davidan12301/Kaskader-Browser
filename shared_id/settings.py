@@ -44,3 +44,5 @@ CACHES = {"default": {
     "KEY_PREFIX": "kaskader",
 }}
 MIDDLEWARE = ["shared_id.middleware.validate_host", *MIDDLEWARE]
+ROOT_URLCONF = "shared_id.urls"
+CHAT_LIVE = True

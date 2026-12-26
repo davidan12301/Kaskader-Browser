@@ -1,4 +1,5 @@
 """Private attachments and ephemeral WebRTC signaling for the single-process demo."""
+from django.conf import settings
 import secrets
 import time
 from io import BytesIO
@@ -52,6 +53,14 @@ def save_message(user, form):
             return False
         values["subject"] = kind
     message = Entry.objects.create(app="chat", owner=user, **values)
+    if getattr(settings, "CHAT_LIVE", False):
+        from shared_id.live import publish
+        users = {user.pk}
+        if message.room_id:
+            users.update(message.room.members.values_list("pk", flat=True))
+        elif message.recipient_id:
+            users.add(message.recipient_id)
+        transaction.on_commit(lambda: publish(users), robust=True)
     if media:
         StoredFile.objects.create(entry=message, data=data, size=len(data))
     return True

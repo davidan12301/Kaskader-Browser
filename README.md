@@ -202,3 +202,16 @@ Pachetele de test includ Python, Django și un server care ascultă doar pe 127.
 Pentru reproducere, pornește manual workflow-urile `windows-custom.yml` și `mobile-suite.yml`. Pe Windows, `installer/test.ps1` verifică instalarea, scurtăturile, catalogul, accesul protejat și dezinstalarea. Pe Android, `installer/mobile-check.sh` verifică deschiderea catalogului în emulator. Verifică separat fluxurile cu autentificare pe dispozitiv înainte de distribuție.
 
 Pentru testul HTTP local pe Linux, instalează dependențele ecosistemului și `waitress==3.0.2`, apoi rulează `python -m installer.check_local`. Testul folosește o bază temporară și verifică refuzul accesului fără identificatorul dispozitivului, înregistrarea, autentificarea, rutele și deconectarea.
+
+## Etapa 18 — Kaskader ID pe un server comun de test
+
+Profilul opțional `shared_id.settings` rulează toate modulele web pe aceeași origine HTTPS. Intră în același cont din două browsere. În Kaskader ID poți revoca sesiunea celuilalt dispozitiv. Instalatoarele locale folosesc în continuare spații separate. Conturile locale nu sunt migrate automat.
+
+### Configurare pentru un mediu izolat
+
+1. Folosește o mașină Linux dedicată, cu Python 3.12 și `pip install -r shared_id/requirements.txt`. Configurează PostgreSQL pe socketul local `/var/run/postgresql`, cu autentificare peer și o bază dedicată. Setează `PGUSER` și `PGDATABASE`. Utilizează o instanță Redis dedicată, accesibilă exclusiv proceselor de încredere la 127.0.0.1 pe portul 6379, pentru limitarea comună a încercărilor de autentificare.
+2. Setează `DJANGO_SETTINGS_MODULE=shared_id.settings` și `KASKADER_HOST` la numele DNS dedicat, fără schemă sau port. Toate subdomeniile sale trebuie să suporte HTTPS. HSTS se aplică un an și include directiva preload. Aceasta nu înscrie automat domeniul în listele browserelor.
+3. Injectează dintr-un gestionar de secrete valori persistente și independente pentru `KASKADER_SECRET_KEY` (minimum 50 de caractere aleatoare) și `KASKADER_FACTOR_KEY` (cheie Fernet). Păstrează copii de siguranță protejate. Lasă `KASKADER_LOCAL_HTTP` nesetat.
+4. Rulează `python -m django check --deploy --fail-level WARNING` și `python -m django migrate`. Configurează serverul WSGI pentru `shared_id.wsgi:application`, cu certificat valid, schemă HTTPS și adresa reală a clientului în REMOTE_ADDR. Nu accepta antete de proxy furnizate de clienți. Verifică restaurarea datelor și accesul de pe dispozitive reale înainte de publicare.
+
+Workflow-ul Shared ID integration folosește servicii temporare și verifică două sesiuni, revocarea selectivă, HTTPS, CSRF și contorul Redis. Testele folosesc clienții Django, fără trafic public sau certificat real.

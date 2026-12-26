@@ -249,3 +249,24 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8443:127.0.0.1:8443 utilizator@g
 ```
 
 Verifică identitatea serverului SSH. Deschide scurtătura ID, autentifică-te și verifică Chat în același profil. Închide tunelul cu Ctrl+C. Serverul rămâne accesibil doar local. Un telefon separat necesită propria conexiune privată și rezolvarea corectă a numelui. Emulatorul din CI verifică destinațiile Android, iar testul HTTPS verifică cele nouă arhive Windows generate de Market și accesul la rutele lor.
+
+## Etapa 22 — serviciu Linux privat
+
+Pe o gazdă dedicată Ubuntu 24.04 cu systemd, unitatea `shared_id/kaskader-id.service` pornește serverul pe 127.0.0.1:8443 și îl repornește după o eroare. Restricțiile de rețea permit doar traficul local. Integrările care necesită internet nu sunt disponibile în acest profil.
+
+1. Creează contul de sistem și grupul `kaskader`, fără acces interactiv. Configurează autentificarea PostgreSQL peer pentru rolul omonim, proprietar al unei baze dedicate, și Redis local conform etapei 18.
+2. Instalează directoarele `ecosystem`, `launchers` și `shared_id` în `/opt/kaskader` dintr-o copie curată. Creează acolo mediul Python 3.12 `venv` și instalează `shared_id/requirements.txt`. Codul și mediul trebuie să fie citibile, dar fără drept de modificare pentru contul serviciului.
+3. În `/etc/kaskader`, creează trei fișiere deținute de root cu permisiuni 0600. Folosește `tls.pem` și `tls.key` din etapa 20. În `id.env` pune câte o atribuire pe linie pentru PGUSER, PGDATABASE, KASKADER_HOST cu portul 8443, KASKADER_SECRET_KEY și KASKADER_FACTOR_KEY. Nu include aceste fișiere în Git.
+4. Fă o copie de siguranță înainte de actualizare. Aplică migrările sub contul serviciului, apoi verifică și activează unitatea din rădăcina proiectului.
+
+```sh
+sudo systemd-run --wait --pipe --collect -p User=kaskader -p WorkingDirectory=/opt/kaskader \
+  -p EnvironmentFile=/etc/kaskader/id.env /opt/kaskader/venv/bin/python -m django migrate --settings=shared_id.settings --noinput
+sudo install -m 644 shared_id/kaskader-id.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemd-analyze verify kaskader-id.service
+sudo systemctl enable --now kaskader-id
+sudo systemctl status kaskader-id
+```
+
+La pornire se verifică setările Django, migrările restante, perechea certificat–cheie și Redis. Verifică separat domeniul, lanțul și expirarea certificatului. După actualizarea codului sau reînnoirea certificatului folosește `sudo systemctl restart kaskader-id`. Pentru diagnostic folosește `sudo journalctl -u kaskader-id -n 50`. Pentru oprire și dezactivare folosește `sudo systemctl disable --now kaskader-id`. Datele rămân în PostgreSQL.

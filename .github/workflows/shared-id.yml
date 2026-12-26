@@ -26,9 +26,6 @@ jobs:
           export KASKADER_HOST=id.example.test:8443 DJANGO_SETTINGS_MODULE=shared_id.settings
           python -m django check --deploy --fail-level WARNING
           python -m django test shared_id
-          createdb kaskader_ci
-          export PGDATABASE=kaskader_ci
-          python -m django migrate --noinput
           echo "127.0.0.1 ${KASKADER_HOST%:*}" | sudo tee -a /etc/hosts
           umask 077
           export KASKADER_TLS_CERT="$RUNNER_TEMP/staging.pem"
@@ -54,7 +51,8 @@ jobs:
           sudo install -m 644 shared_id/kaskader-id.service /etc/systemd/system/
           sudo systemctl daemon-reload
           sudo systemd-analyze verify kaskader-id.service
-          sudo bash -c 'set -a; source /etc/kaskader/id.env; cd /opt/kaskader; sudo -E -u kaskader venv/bin/python -m django migrate --settings=shared_id.settings --noinput'
+          sudo systemd-run --wait --pipe --collect -p User=kaskader -p WorkingDirectory=/opt/kaskader \
+            -p EnvironmentFile=/etc/kaskader/id.env /opt/kaskader/venv/bin/python -m django migrate --settings=shared_id.settings --noinput
           trap 'sudo systemctl stop kaskader-id' EXIT
           sudo systemctl start kaskader-id
           python -m shared_id.check_https

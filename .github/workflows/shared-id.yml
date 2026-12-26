@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/id-alerts, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:
@@ -74,3 +74,5 @@ jobs:
           curl --fail --silent --show-error --noproxy '*' --cacert "$KASKADER_TLS_CERT" \
             --retry 5 --retry-connrefused --max-time 8 "https://$KASKADER_HOST/login/" -o /dev/null
           sudo systemctl start kaskader-monitor
+          sudo journalctl -u kaskader-monitor --no-pager | grep -F 'Kaskader alert DOWN HTTPS'
+          sudo journalctl -u kaskader-monitor --no-pager | grep -F 'Kaskader alert RECOVERED HTTPS'

@@ -318,3 +318,20 @@ Verificările rulează aproximativ la fiecare cinci minute și înregistrează l
 - backup caută în /var/lib/kaskader-backups cel puțin o arhivă locală nevidă pentru baza configurată, cu vechime de maximum 30 de ore, fără acces pentru grup sau alți utilizatori. Verifică jurnalul kaskader-backup și spațiul disponibil. Verificarea nu garantează integritatea datelor. Păstrează testele de restaurare și monitorizarea separată a copiilor externe.
 
 Un monitor local nu poate raporta oprirea completă a gazdei. Pentru dezactivare folosește `sudo systemctl disable --now kaskader-monitor.timer`.
+
+## Etapa 25 — alerte de întrerupere și revenire
+
+Actualizează directorul shared_id din /opt/kaskader și reinstalează unitatea monitorului pentru a activa directorul de stare.
+
+```sh
+sudo install -m 644 shared_id/kaskader-monitor.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start kaskader-monitor.service
+sudo journalctl -u kaskader-monitor.service -g 'Kaskader alert'
+```
+
+Monitorul înregistrează DOWN la prima eroare a unei componente și RECOVERED la revenire. Starea se păstrează între rulări în /var/lib/kaskader-monitor/alerts.sqlite3. Verificările repetate ale aceleiași probleme păstrează mesajele de diagnostic din etapa 24 fără a crea alerte noi.
+
+E-mailul este dezactivat implicit. Pentru activare, configurează un releu SMTP local de încredere pe 127.0.0.1 la portul 25, cu reguli de acces și transport securizat către destinație. Setează KASKADER_ALERT_TO în /etc/kaskader/monitor.env la o singură adresă autorizată. Releul trebuie să accepte expeditorul local kaskader@localhost și să îl rescrie dacă este necesar. Monitorul transmite componenta, starea și ora UTC. Testează întâi cu un releu izolat.
+
+La fiecare rulare se încearcă maximum patru mesaje, în ordine. O eroare de livrare oprește expedierea până la verificarea următoare. Dacă releul a acceptat mesajul înaintea unei întreruperi, reîncercarea poate produce un duplicat. Eliminarea variabilei oprește livrarea și păstrează mesajele restante. La reactivare, acestea ajung la adresa configurată atunci. Verifică jurnalul și spațiul disponibil în timpul indisponibilităților prelungite. Pentru oprirea completă a gazdei este necesară monitorizare externă.

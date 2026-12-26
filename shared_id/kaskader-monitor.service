@@ -5,6 +5,9 @@ After=kaskader-id.service
 [Service]
 Type=oneshot
 User=kaskader
+StateDirectory=kaskader-monitor
+StateDirectoryMode=0700
+UMask=0077
 Group=kaskader
 WorkingDirectory=/opt/kaskader
 EnvironmentFile=/etc/kaskader/monitor.env

@@ -1,0 +1,19 @@
+[Unit]
+Description=Encrypted Kaskader ID PostgreSQL snapshot
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=kaskader
+Group=kaskader
+EnvironmentFile=/etc/kaskader/backup.env
+StateDirectory=kaskader-backups
+StateDirectoryMode=0700
+ExecStart=/bin/bash /opt/kaskader/shared_id/backup.sh ${PGDATABASE} /etc/kaskader/recipients.txt /var/lib/kaskader-backups
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077

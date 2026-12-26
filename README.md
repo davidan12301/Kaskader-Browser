@@ -144,7 +144,7 @@ Doar utilizatorii staff pot confirma explicit o expediere externă. Sunt trimise
 
 Folosește un bucket privat de test cu acces public blocat și o identitate AWS autorizată doar pentru PutObject, GetObject și DeleteObject sub prefixul `kaskader/drive/`. SDK-ul folosește configurația de regiune și identitatea standard AWS. Configurează `KASKADER_DRIVE_BUCKET` și o cheie Fernet separată, persistentă, în `KASKADER_DRIVE_KEY`. Păstrează cheia în managerul de secrete cu copie de siguranță. Pierderea cheii sau schimbarea bucketului întrerupe accesul la obiectele vechi.
 
-Bifează opțiunea S3 pentru fiecare fișier nou. Serverul criptează conținutul înainte de transfer și îl decriptează numai după verificarea proprietarului. SQLite păstrează numele, dimensiunea și identificatorii obiectului. Fișierele existente rămân locale. Cota de 10 MiB se aplică împreună ambelor destinații. Nu există migrare automată sau fallback local la eroare.
+Alege opțiunea S3 pentru fiecare fișier nou. Serverul criptează conținutul înainte de transfer și îl decriptează numai după verificarea proprietarului. Baza de date păstrează numele, dimensiunea și identificatorii obiectului. Copia criptată din etapa 29 este opțională. Fișierele existente rămân locale. Cota de 10 MiB se aplică împreună ambelor destinații. Nu există migrare automată sau fallback local la eroare.
 
 Ștergerea respectă politica de versiuni și retenție a bucketului. Operațiile S3 și SQLite nu sunt atomice împreună. Verifică eventualele obiecte orfane după întreruperi sau ștergerea conturilor. Testele folosesc transport SMTP simulat și răspunsuri S3 simulate, fără acces la conturi externe.
 
@@ -354,3 +354,13 @@ sudo systemctl enable --now kaskader-mail.timer
 Fiecare rulare importă cel mult 50 de mesaje în ordine crescătoare după UID, fără să le marcheze citite sau să le șteargă la furnizor. Următoarea rulare are loc după aproximativ cinci minute. Dacă furnizorul schimbă UIDVALIDITY, mesajele pot fi importate din nou. Schimbarea contului destinatar reia importul pentru noul proprietar. Copiile anterioare rămân în PostgreSQL și în arhivele de siguranță. Stabilește o politică de retenție și monitorizează spațiul.
 
 Se afișează până la 16.000 de caractere de text simplu. Pentru mesaje mai mari de 512 KiB sau fără text simplu, consultă originalul la furnizor. Atașamentele și conținutul HTML nu sunt afișate. Furnizorii care acceptă exclusiv OAuth nu sunt compatibili. Pentru oprire rulează `sudo systemctl disable --now kaskader-mail.timer` și oprește serviciul dacă rulează deja.
+
+## Etapa 29 — recuperarea fișierelor Drive în timpul întreruperilor S3
+
+Pentru fișiere noi, alege **S3 și copie criptată pe serverul Kaskader**. Opțiunea apare când S3 este configurat. Dacă încărcarea în S3 eșuează, operația nu se transformă automat într-o încărcare locală. Pentru un fișier deja în S3, apasă **Păstrează o copie criptată pe server** cât timp obiectul este disponibil. Serverul verifică autenticitatea, identificatorul obiectului și dimensiunea înainte de salvare.
+
+În timpul unei întreruperi, folosește **Descarcă din copia criptată**. Această acțiune nu contactează S3. Necesită acces la serverul Kaskader, la baza de date și la cheia Fernet originală. Descărcarea standard continuă să folosească S3. Numai proprietarul are acces la copie. Eliminarea copiei locale lasă obiectul S3 intact. Ștergerea întregului fișier elimină și copia din baza activă după confirmarea operației S3.
+
+Cota logică se aplică o singură dată pentru un fișier. Copiile ocupă spațiu suplimentar în baza de date și în arhive. Retenția arhivelor se gestionează separat. Stocarea folosește câmpul binar existent și nu necesită migrare. Nu există sincronizare automată sau restaurare automată către S3.
+
+Profilul systemd privat din etapa 22 blochează conexiunile externe. Pentru operațiile S3 este necesar un mediu autorizat cu acces la serviciul AWS. Testele folosesc un client simulat, inclusiv pentru întreruperi, răspunsuri corupte și izolare între conturi.

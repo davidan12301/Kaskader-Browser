@@ -189,7 +189,9 @@ def workspace(request, app):
         from django.db.models import Sum
         drive = {"cloud": integrations.cloud_enabled(),
                  "usage": entries.aggregate(total=Sum("storedfile__size"))["total"] or 0}
-        entries = entries.select_related("storedfile").defer("storedfile__data")
+        from django.db.models.functions import Length
+        entries = entries.select_related("storedfile").defer("storedfile__data").annotate(
+            local_size=Length("storedfile__data"))
     return render(request, "hub.html", {
         "title": title, "form": form, "app": app,
         **drive, "entries": Paginator(entries.select_related("owner", "recipient").order_by("-id"), 50).get_page(request.GET.get("page")),

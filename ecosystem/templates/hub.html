@@ -45,7 +45,9 @@
 <progress value="{{ usage }}" max="10485760" aria-label="Spațiu utilizat"></progress>
 <form method="post" action="/drive/upload/" enctype="multipart/form-data">{% csrf_token %}
 <label>Fișier privat · maximum 1 MiB per fișier, 10 MiB per cont<input type="file" name="file" required></label>
-{% if cloud %}<p><label><input style="width:auto" type="checkbox" name="cloud" value="yes"> Stochează acest fișier criptat în S3 în locul stocării locale</label></p>{% endif %}
+{% if cloud %}<p><label>Stocare
+<select name="cloud"><option value="">Local</option><option value="yes">S3 criptat</option>
+<option value="both">S3 și copie criptată pe serverul Kaskader</option></select></label></p>{% endif %}
 <button>Încarcă fișier</button></form><h2>Document nou</h2>
 {% endif %}
 {% if app == "browser" %}
@@ -59,6 +61,18 @@
 {% if app == "drive" and item.storedfile %}
 <small>{% if item.storedfile.cloud_key %}S3 · criptat{% else %}Local{% endif %}</small>
 <a href="/drive/{{ item.pk }}/">Descarcă · {{ item.storedfile.size|filesizeformat }}</a>
+{% if item.storedfile.cloud_key %}
+{% if item.local_size %}
+<a href="/drive/{{ item.pk }}/recovery/">Descarcă din copia criptată</a>
+<details><summary>Elimină copia de pe server</summary>
+<form method="post" action="/drive/{{ item.pk }}/copy/">{% csrf_token %}
+<p>Verifică întâi că fișierul din S3 este accesibil.</p>
+<button name="action" value="remove">Șterge doar copia locală</button></form></details>
+{% elif cloud %}
+<form method="post" action="/drive/{{ item.pk }}/copy/">{% csrf_token %}
+<button name="action" value="save">Păstrează o copie criptată pe server</button></form>
+{% endif %}
+{% endif %}
 <details><summary>Șterge fișier</summary><form method="post" action="/drive/{{ item.pk }}/delete/">{% csrf_token %}<button>Confirmă ștergerea</button></form></details>
 {% endif %}</article>
 {% empty %}Nu există înregistrări.{% endfor %}

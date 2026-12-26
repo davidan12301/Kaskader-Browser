@@ -75,10 +75,21 @@ def storage_client():
     ))
 
 
+def decrypt_copy(file, token):
+    try:
+        data = Fernet(os.environ["KASKADER_DRIVE_KEY"]).decrypt(bytes(token))
+    except (KeyError, InvalidToken, ValueError) as exc:
+        raise StorageError from exc
+    prefix = file.cloud_key.encode() + b"\0"
+    if not file.cloud_key or not data.startswith(prefix) or len(data) != len(prefix) + file.size:
+        raise StorageError
+    return data[len(prefix):]
+
+
 def cloud_transfer(file, action, payload=None):
-    from botocore.exceptions import BotoCoreError, ClientError
     if not cloud_enabled():
         raise StorageError
+    from botocore.exceptions import BotoCoreError, ClientError
     bucket = os.environ["KASKADER_DRIVE_BUCKET"]
     if action != "put" and (file.cloud_bucket != bucket or not file.cloud_key):
         raise StorageError
@@ -92,14 +103,15 @@ def cloud_transfer(file, action, payload=None):
         args = {"Bucket": bucket, "Key": file.cloud_key}
         with closing(storage_client()) as client:
             if action == "put":
-                client.put_object(**args, Body=cipher.encrypt(prefix + payload),
+                token = cipher.encrypt(prefix + payload)
+                client.put_object(**args, Body=token,
                                   ServerSideEncryption="AES256", IfNoneMatch="*")
-            elif action == "get":
+                return token
+            elif action in ("get", "copy"):
                 with closing(client.get_object(**args)["Body"]) as stream:
-                    data = cipher.decrypt(stream.read(2 * 1024 * 1024))
-                if not data.startswith(prefix) or len(data) != len(prefix) + file.size:
-                    raise StorageError
-                return data[len(prefix):]
+                    token = stream.read(2 * 1024 * 1024)
+                data = decrypt_copy(file, token)
+                return token if action == "copy" else data
             elif action == "delete":
                 client.delete_object(**args)
             else:

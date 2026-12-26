@@ -11,7 +11,7 @@ from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_GET, require_POST
 
 from .chat_media import attachment as parse_attachment
-from .integrations import cloud_transfer, StorageError
+from .integrations import cloud_transfer, decrypt_copy, StorageError
 from .models import Entry, Room, StoredFile
 
 
@@ -112,14 +112,21 @@ def upload(request):
     document = request.FILES.get("file")
     if not document or not document.size or document.size > MIB:
         return HttpResponse("Alege un fișier nevid de cel mult 1 MiB.", status=400)
+    User.objects.select_for_update().get(pk=request.user.pk)
     used = StoredFile.objects.filter(entry__owner=request.user, entry__app="drive").aggregate(total=Sum("size"))["total"] or 0
     if used + document.size > 10 * MIB:
         return HttpResponse("Cota de 10 MiB este depășită.", status=413)
     item = Entry.objects.create(owner=request.user, app="drive", body=document.name)
     file = StoredFile(entry=item, size=document.size, data=b"")
-    if request.POST.get("cloud") == "yes":
+    mode = request.POST.get("cloud", "")
+    if mode not in ("", "yes", "both"):
+        transaction.set_rollback(True)
+        return HttpResponse(status=400)
+    if mode:
         try:
-            cloud_transfer(file, "put", document.read())
+            token = cloud_transfer(file, "put", document.read())
+            if mode == "both":
+                file.data = token
         except StorageError:
             transaction.set_rollback(True)
             return HttpResponse("Stocare cloud indisponibilă. Verifică setările.", status=503)
@@ -131,11 +138,16 @@ def upload(request):
 
 @login_required
 @require_GET
-def download(request, pk):
+def download(request, pk, recovery=False):
     file = get_object_or_404(StoredFile.objects.select_related("entry"), entry_id=pk,
                              entry__owner=request.user, entry__app="drive")
     try:
-        payload = cloud_transfer(file, "get") if file.cloud_key else file.data
+        if recovery:
+            if not file.cloud_key or not file.data:
+                return HttpResponse(status=404)
+            payload = decrypt_copy(file, file.data)
+        else:
+            payload = cloud_transfer(file, "get") if file.cloud_key else file.data
     except StorageError:
         return HttpResponse("Fișier cloud indisponibil.", status=503)
     response = HttpResponse(payload, content_type="application/octet-stream")
@@ -153,4 +165,26 @@ def remove_file(request, pk):
         except StorageError:
             return HttpResponse("Ștergerea nu a fost confirmată.", status=503)
     file.entry.delete()
+    return redirect("/apps/drive/")
+
+
+@login_required
+@require_POST
+def recovery_copy(request, pk):
+    files = StoredFile.objects.filter(entry_id=pk, entry__owner=request.user,
+                                      entry__app="drive").exclude(cloud_key="")
+    file = get_object_or_404(files)
+    action = request.POST.get("action")
+    if action == "save":
+        if not file.data:
+            try:
+                token = cloud_transfer(file, "copy")
+            except StorageError:
+                return HttpResponse("Copia nu a putut fi verificată.", status=503)
+            if not files.filter(pk=file.pk, cloud_key=file.cloud_key, data=b"").update(data=token):
+                return HttpResponse(status=409)
+    elif action == "remove":
+        files.filter(pk=file.pk).update(data=b"")
+    else:
+        return HttpResponse(status=400)
     return redirect("/apps/drive/")

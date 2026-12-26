@@ -7,8 +7,6 @@ import stat
 import time
 from pathlib import Path
 
-import psycopg
-from redis import Redis
 
 
 def https():
@@ -25,6 +23,7 @@ def https():
 
 
 def database():
+    import psycopg
     with psycopg.connect(host="/var/run/postgresql", user="kaskader",
                          dbname=os.environ["PGDATABASE"], connect_timeout=4,
                          options="-c statement_timeout=4000 -c default_transaction_read_only=on") as db:
@@ -32,6 +31,7 @@ def database():
 
 
 def cache():
+    from redis import Redis
     with Redis(host="127.0.0.1", socket_timeout=3, socket_connect_timeout=3) as client:
         return client.ping()
 

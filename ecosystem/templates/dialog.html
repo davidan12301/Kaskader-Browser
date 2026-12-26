@@ -1,0 +1,34 @@
+{% extends "hub.html" %}
+{% block styles %}
+.turn{max-width:94%;overflow-wrap:anywhere}
+.turn p{white-space:pre-wrap}
+.turn.user{margin-left:auto;background:var(--glow)}
+.turn.assistant{border-left:3px solid var(--accent)}
+.consent input{width:auto}
+{% endblock %}
+{% block content %}
+<nav><a href="/apps/ai/">← Biblioteca AI</a><a href="/apps/ai/dialog/">Dialog nou</a></nav>
+<h1>Kaskader AI</h1>
+<p>Model · {{ model }} · Verifică informațiile importante.</p>
+{% for message in history %}
+<article class="turn {{ message.role }}">
+<strong>{% if message.role == "user" %}Tu{% else %}Kaskader AI{% endif %}</strong>
+<p>{{ message.content }}</p>
+{% if message.role == "assistant" %}
+<form method="post" action="/apps/ai/">{% csrf_token %}
+<input type="hidden" name="body" value="{{ message.content }}">
+<button name="action" value="save">Salvează răspunsul în bibliotecă</button>
+</form>
+{% endif %}
+</article>
+{% empty %}<p>Poți pune până la patru întrebări în același dialog. Kaskader nu salvează automat conversația în bibliotecă.</p>{% endfor %}
+{% if remaining %}
+<form method="post" autocomplete="off">{% csrf_token %}
+<input type="hidden" name="history" value="{{ token }}">
+{{ form.as_div }}
+<p class="consent"><label><input type="checkbox" name="consent" value="yes" required> Permit trimiterea întrebării și a întregului dialog afișat la Ollama pe server.</label></p>
+<button>Trimite</button> · Întrebări rămase {{ remaining }}
+</form>
+<small>Contextul expiră după 15 minute de la ultimul răspuns. Evită informațiile confidențiale.</small>
+{% else %}<p>Ai ajuns la finalul dialogului. <a href="/apps/ai/dialog/">Începe alt dialog</a></p>{% endif %}
+{% endblock %}

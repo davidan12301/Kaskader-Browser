@@ -1,8 +1,10 @@
+from . import assistant
 from django.urls import path
 
 from . import store, views, community, integrations, chat_media, security, sync, communication, catalog
 
 urlpatterns = [
+    path("apps/ai/dialog/", assistant.dialog),
     path("market/", store.index),
     path("market/<slug:slug>/", store.detail),
     path("market/<slug:slug>/windows.zip", store.windows_shortcut),

@@ -14,10 +14,11 @@ APPS = {slug: fields for slug, fields in CATALOG.items() if slug != "browser"}
 def shared_origin(host):
     if host is None:
         return ORIGIN
-    if len(host) > 253 or not re.fullmatch(
-        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host
+    domain = host.removesuffix(":8443")
+    if len(domain) > 253 or not re.fullmatch(
+        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", domain
     ):
-        raise ValueError("Expected one lowercase DNS hostname")
+        raise ValueError("Expected a lowercase DNS hostname with optional :8443")
     return "https://" + host
 
 

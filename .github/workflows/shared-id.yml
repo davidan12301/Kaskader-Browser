@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:
@@ -23,18 +23,18 @@ jobs:
           export PGUSER="$(whoami)" PGDATABASE=postgres
           export KASKADER_SECRET_KEY="$(openssl rand -hex 48)"
           export KASKADER_FACTOR_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
-          export KASKADER_HOST=id.example.test DJANGO_SETTINGS_MODULE=shared_id.settings
+          export KASKADER_HOST=id.example.test:8443 DJANGO_SETTINGS_MODULE=shared_id.settings
           python -m django check --deploy --fail-level WARNING
           python -m django test shared_id
           createdb kaskader_ci
           export PGDATABASE=kaskader_ci
           python -m django migrate --noinput
-          echo "127.0.0.1 $KASKADER_HOST" | sudo tee -a /etc/hosts
+          echo "127.0.0.1 ${KASKADER_HOST%:*}" | sudo tee -a /etc/hosts
           umask 077
           export KASKADER_TLS_CERT="$RUNNER_TEMP/staging.pem"
           export KASKADER_TLS_KEY="$RUNNER_TEMP/staging.key"
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$KASKADER_HOST" \
-            -addext "subjectAltName=DNS:$KASKADER_HOST" -keyout "$KASKADER_TLS_KEY" -out "$KASKADER_TLS_CERT"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=${KASKADER_HOST%:*}" \
+            -addext "subjectAltName=DNS:${KASKADER_HOST%:*}" -keyout "$KASKADER_TLS_KEY" -out "$KASKADER_TLS_CERT"
           gunicorn -c shared_id/gunicorn.conf.py shared_id.wsgi:application &
           server=$!
           trap 'kill "$server" || true' EXIT

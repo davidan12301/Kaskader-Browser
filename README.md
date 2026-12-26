@@ -210,7 +210,7 @@ Profilul opțional `shared_id.settings` rulează toate modulele web pe aceeași 
 ### Configurare pentru un mediu izolat
 
 1. Folosește o mașină Linux dedicată, cu Python 3.12 și `pip install -r shared_id/requirements.txt`. Configurează PostgreSQL pe socketul local `/var/run/postgresql`, cu autentificare peer și o bază dedicată. Setează `PGUSER` și `PGDATABASE`. Utilizează o instanță Redis dedicată, accesibilă exclusiv proceselor de încredere la 127.0.0.1 pe portul 6379, pentru limitarea comună a încercărilor de autentificare.
-2. Setează `DJANGO_SETTINGS_MODULE=shared_id.settings` și `KASKADER_HOST` la numele DNS dedicat, fără schemă sau port. Toate subdomeniile sale trebuie să suporte HTTPS. HSTS se aplică un an și include directiva preload. Aceasta nu înscrie automat domeniul în listele browserelor.
+2. Setează `DJANGO_SETTINGS_MODULE=shared_id.settings` și `KASKADER_HOST` la numele DNS dedicat, fără schemă, cu portul opțional descris în etapa 21. Toate subdomeniile sale trebuie să suporte HTTPS. HSTS se aplică un an și include directiva preload. Aceasta nu înscrie automat domeniul în listele browserelor.
 3. Injectează dintr-un gestionar de secrete valori persistente și independente pentru `KASKADER_SECRET_KEY` (minimum 50 de caractere aleatoare) și `KASKADER_FACTOR_KEY` (cheie Fernet). Păstrează copii de siguranță protejate. Lasă `KASKADER_LOCAL_HTTP` nesetat.
 4. Rulează `python -m django check --deploy --fail-level WARNING` și `python -m django migrate`. Configurează serverul WSGI pentru `shared_id.wsgi:application`, cu certificat valid, schemă HTTPS și adresa reală a clientului în REMOTE_ADDR. Nu accepta antete de proxy furnizate de clienți. Verifică restaurarea datelor și accesul de pe dispozitive reale înainte de publicare.
 
@@ -234,6 +234,18 @@ python -m django migrate --noinput
 gunicorn -c shared_id/gunicorn.conf.py shared_id.wsgi:application
 ```
 
-Accesează domeniul prin HTTPS pe portul 8443 la ruta `/id/`. Verifică certificatul fără a dezactiva validarea TLS. Oprește serverul cu Ctrl+C. Gunicorn acceptă doar conexiuni locale, cu TLS 1.2 sau mai nou. Lansatoarele comune din etapa 19 necesită separat un serviciu pe portul standard 443 accesibil de pe dispozitive.
+Accesează domeniul prin HTTPS pe portul 8443 la ruta `/id/`. Verifică certificatul fără a dezactiva validarea TLS. Oprește serverul cu Ctrl+C. Gunicorn acceptă doar conexiuni locale, cu TLS 1.2 sau mai nou. Pentru lansatoare pe portul 8443 urmează etapa 21.
 
 În CI, `shared_id.check_https` folosește o bază temporară, un certificat generat la fiecare execuție și numele rezervat `id.example.test`. Testul creează un utilizator temporar, verifică protecția CSRF, autentificarea, accesul la ID, Chat și Drive și blocarea accesului după deconectare. Nu îl rula pe baze cu date reale.
+
+## Etapa 21 — acces privat din lansatoare
+
+Pentru serverul din etapa 20, setează aceeași valoare în `KASKADER_HOST` pe server și în câmpul `host` la compilare, de exemplu `id.example.test:8443`. Înlocuiește domeniul de exemplu cu domeniul dedicat din certificatul tău. Certificatul și înregistrarea DNS folosesc doar numele, fără port. Dacă omiți portul, lansatoarele comune folosesc în continuare HTTPS pe 443.
+
+Pentru un PC Windows de test separat, cu acces SSH autorizat la gazda Linux, mapează numele din certificat la 127.0.0.1 pe PC și deschide un tunel local în PowerShell. Înlocuiește utilizatorul și gazda SSH cu datele infrastructurii tale.
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8443:127.0.0.1:8443 utilizator@gazda-linux
+```
+
+Verifică identitatea serverului SSH. Deschide scurtătura ID, autentifică-te și verifică Chat în același profil. Închide tunelul cu Ctrl+C. Serverul rămâne accesibil doar local. Un telefon separat necesită propria conexiune privată și rezolvarea corectă a numelui. Emulatorul din CI verifică destinațiile Android, iar testul HTTPS verifică cele nouă arhive Windows generate de Market și accesul la rutele lor.

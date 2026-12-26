@@ -1,4 +1,4 @@
-"""Reviewed GitHub Actions archives from native commit 067c7df. No user-supplied URLs."""
+"""Reviewed GitHub Actions archives from tested native and launcher builds. No user-supplied URLs."""
 BUILDS = [
     {
         "platform": "windows", "label": "Windows x64 · 2.1",
@@ -15,3 +15,21 @@ BUILDS = [
         "note": "APK de depanare în arhivă. Folosește un emulator sau un dispozitiv de test.",
     },
 ]
+
+LAUNCHERS = ("hub", "id", "chat", "mail", "drive", "shorts", "marketplace", "ai", "market")
+BUILDS.extend([
+    {
+        "apps": LAUNCHERS, "platform": "windows", "label": "Windows · 9 scurtături",
+        "run": 51851197083, "artifact": 17874246928, "size": 1700,
+        "digest": "90cee6231086291c8caa195125f20bdb5db8cab40d099963c26d2375c8deb53a",
+        "expires": "2027-03-25T21:33:30Z",
+        "note": "Extrage scurtăturile pentru desktop. Ai nevoie de serverul local HTTPS.",
+    },
+    {
+        "apps": LAUNCHERS, "platform": "android", "label": "Android · 9 lansatoare",
+        "run": 51851197083, "artifact": 17873769367, "size": 44300,
+        "digest": "d8b1f6595bd662df8f6c7883427eb22073bb2d5cd570612497d1f74fdf3fef37",
+        "expires": "2027-03-25T21:33:30Z",
+        "note": "APK-uri de test pentru Android 7 sau ulterior. Deschid browserul implicit.",
+    },
+])

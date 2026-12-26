@@ -47,7 +47,7 @@ class StoreTests(TestCase):
         self.assertContains(page, "/artifacts/222")
         self.assertNotContains(page, "/artifacts/111")
         self.assertContains(self.client.get("/market/?platform=android"), "Nicio aplicație")
-        self.assertNotContains(self.client.get("/market/?platform=windows"), "Kaskader Drive")
+        self.assertContains(self.client.get("/market/?platform=windows"), "Kaskader Drive")
         self.assertNotContains(self.client.get("/market/chat/"), "/artifacts/")
         self.assertContains(self.client.get("/market/?q=drive"), "Kaskader Drive")
 

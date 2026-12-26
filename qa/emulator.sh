@@ -37,5 +37,11 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-adb install -r kaskader-android/Kaskader-Android-2.1.apk
-python3 -u qa/browser.py
+if [[ "${1:-}" == "suite" ]]; then
+    bash installer/mobile-check.sh
+elif [[ "${1:-}" == "launchers" ]]; then
+    python3 -m launchers.check_android
+else
+    adb install -r kaskader-android/Kaskader-Android-2.1.apk
+    python3 -u qa/browser.py
+fi

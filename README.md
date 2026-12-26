@@ -173,8 +173,32 @@ Numele intern `market` al anunțurilor și ruta veche rămân pentru compatibili
 
 **Instalare web.** Deschide fișa aplicației pe HTTPS sau localhost. Folosește butonul de instalare când apare sau meniul browserului. Fiecare aplicație are manifest și identificator propriu. Pentru Browser, versiunea web deschide marcajele. Modulele web folosesc versiunea curentă de pe server la reîncărcare și nu funcționează offline. Instalarea depinde de browser și sistemul de operare.
 
-**Pachete native.** Doar Browser are în prezent pachete native. Catalogul indică arhivele ZIP temporare din GitHub Actions. Descărcarea necesită autentificare GitHub. Pachetul Windows este portabil și nesemnat. APK-ul este de depanare. Nu sunt versiuni stabile sau instalatoare de producție. Verifică SHA-256 al arhivei ZIP cu `Get-FileHash -Algorithm SHA256` în PowerShell sau `sha256sum` pe Linux. Integritatea arhivei nu înlocuiește semnătura editorului. Actualizarea nativă este manuală.
+**Pachete native.** Browser are propriile pachete native. Pentru lansatoare vezi etapa 16. Catalogul indică arhivele ZIP temporare din GitHub Actions. Descărcarea necesită autentificare GitHub. Pachetul Windows este portabil și nesemnat. APK-ul este de depanare. Nu sunt versiuni stabile sau instalatoare de producție. Verifică SHA-256 al arhivei ZIP cu `Get-FileHash -Algorithm SHA256` în PowerShell sau `sha256sum` pe Linux. Integritatea arhivei nu înlocuiește semnătura editorului. Actualizarea nativă este manuală.
 
 La schimbarea buildurilor, verifică rezultatul testelor, commitul, ID-urile, dimensiunile, digesturile și expirarea prin API-ul GitHub Actions înainte să modifici `ecosystem/packages.py`. Arhivele expirate sunt ascunse automat. Ștergerea anticipată din GitHub necesită actualizarea catalogului. Nu publica automat artefacte de test ca versiuni stabile.
 
 Rulează `python -m django test ecosystem` pentru verificarea rutelor, izolării, filtrelor, expirării și recenziilor. Capturile din `ecosystem/previews/` provin dintr-o bază temporară cu date fictive.
+
+### Etapa 16 · Lansatoare pentru cele nouă aplicații web
+
+Market prezintă separat Browser, care are propriile pachete native, și lansatoarele pentru Hub, ID, Chat, Mail, Drive, Shorts, Marketplace, AI și Market. Lansatoarele deschid rute fixe la `https://localhost:8443` prin browserul sistemului. Sesiunea depinde de profilul browserului ales. Nu includ serverul Django și nu oferă acces offline.
+
+1. Pregătește serverul local și certificatul conform etapei 3. Android necesită redirecționarea portului și încredere în certificatul de test. Verifică mai întâi că browserul dispozitivului poate deschide pagina HTTPS fără avertismente.
+2. Pe Windows, în fișa aplicației din Market, descarcă arhiva individuală fără cont GitHub și extrage fișierul `.url`. Poți muta scurtătura pe desktop. Arhiva comună din GitHub Actions include toate cele nouă scurtături.
+3. Pe Android extrage arhiva de test GitHub și instalează numai APK-urile dorite pe emulator. Fiecare are identificator separat, nu solicită permisiuni și ignoră adresele primite din exterior. Semnătura de depanare se poate schimba între rulări. Nu folosi aceste APK-uri pentru distribuție de producție.
+
+Pentru reproducere, din rădăcina proiectului rulează `python -m launchers.build windows /tmp/kaskader-shortcuts`. Pentru Android copiază directorul `launchers/android` într-un director de lucru nou, rulează `python -m launchers.build android DIRECTOR` și apoi `gradle -p DIRECTOR assembleDebug` cu Java 17, Gradle 8.9 și SDK 35. Sursa rutelor este `ecosystem/products.py`.
+
+Fluxul „Kaskader app launchers” verifică scurtăturile cu Windows Script Host, verifică semnăturile APK și pornește lansatoarele într-un emulator temporar. Testul urmărește destinația cererii Android VIEW. Disponibilitatea serverului și autentificarea se verifică separat.
+
+## Etapa 17 — Kaskader Suite Test
+
+Pachetele de test includ Python, Django și un server care ascultă doar pe 127.0.0.1. Descarcă arhiva din GitHub Actions după autentificare și extrage fișierele. Artefactele expiră. Folosește date de test.
+
+- **Windows x64** — rulează `Kaskader-Suite-Test-x64.exe` și alege Kaskader Hub din meniul Start → Kaskader Suite Test. Păstrează consola deschisă cât timp lucrezi. Modulele se deschid în browserul implicit pe portul 8765. Kaskader Browser are o scurtătură separată. Oprește serverul cu Ctrl+C înainte de dezinstalare. Datele și cheile rămân în `%LOCALAPPDATA%\Kaskader\SuiteTest`.
+- **Android** — instalează `Kaskader-Suite-Test.apk` pe un dispozitiv de test ARM64 sau un emulator x86_64. Deschide Market și intră în Hub. Browser se instalează separat. APK-ul folosește o semnătură de depanare care se poate schimba între compilări. Dezinstalarea șterge datele locale.
+- Creează un Kaskader ID în fiecare instalare. Hub, Chat, Mail, Drive, AI, Shorts, Marketplace și Market folosesc același spațiu local pe dispozitiv. Nu există sincronizare între dispozitive. Lansatoarele HTTPS din etapa 16 necesită serverul lor separat. Serviciile externe și apelurile audio/video nu sunt validate în aceste pachete.
+
+Pentru reproducere, pornește manual workflow-urile `windows-custom.yml` și `mobile-suite.yml`. Pe Windows, `installer/test.ps1` verifică instalarea, scurtăturile, catalogul, accesul protejat și dezinstalarea. Pe Android, `installer/mobile-check.sh` verifică deschiderea catalogului în emulator. Verifică separat fluxurile cu autentificare pe dispozitiv înainte de distribuție.
+
+Pentru testul HTTP local pe Linux, instalează dependențele ecosistemului și `waitress==3.0.2`, apoi rulează `python -m installer.check_local`. Testul folosește o bază temporară și verifică refuzul accesului fără identificatorul dispozitivului, înregistrarea, autentificarea, rutele și deconectarea.

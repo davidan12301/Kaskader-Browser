@@ -1,7 +1,7 @@
 [Setup]
 AppId=KaskaderLocalTest
 AppName=Kaskader Suite Test
-AppVersion=1.0
+AppVersion=1.1
 DefaultDirName={localappdata}\Programs\KaskaderSuiteTest
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

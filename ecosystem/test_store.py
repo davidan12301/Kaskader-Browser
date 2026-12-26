@@ -69,3 +69,22 @@ class StoreTests(TestCase):
         self.client.force_login(user)
         self.client.post(path, {"action": "delete"})
         self.assertFalse(AppReview.objects.exists())
+
+    @patch("ecosystem.store.BUILDS", [
+        {"apps": ("hub", "chat"), "suite": "Setup.exe", "platform": "windows",
+         "expires": "2099-01-01T00:00:00Z", "artifact": 21, "digest": "a" * 64, "size": 42},
+        {"apps": ("hub",), "suite": "Old.apk", "platform": "android",
+         "expires": "2001-01-01T00:00:00Z", "artifact": 22},
+        {"platform": "android", "expires": "2099-01-01T00:00:00Z", "artifact": 23},
+    ])
+    def test_install_center(self):
+        self.assertContains(self.client.get("/market/"), 'href="/market/install/"')
+        page = self.client.get("/market/install/")
+        self.assertContains(page, "Setup.exe", count=1)
+        self.assertContains(page, 'data-key="windows-suite"')
+        self.assertContains(page, 'data-size="42"')
+        self.assertNotContains(page, "Old.apk")
+        self.assertContains(page, "/artifacts/23")
+        self.assertContains(self.client.get("/market/chat/"), "Setup.exe")
+        with self.settings(KASKADER_HOST="id.example.test"):
+            self.assertNotContains(self.client.get("/market/install/"), "Setup.exe")

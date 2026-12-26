@@ -39,6 +39,14 @@ def builds(slug):
 
 
 @require_GET
+def install_center(request):
+    suites = [build for build in builds("hub") if build.get("suite")]
+    return render(request, "store.html", {
+        "title": "Market", "install_center": True, "packages": suites + builds("browser"),
+    })
+
+
+@require_GET
 def index(request):
     query = request.GET.get("q", "").strip()[:80]
     platform = request.GET.get("platform", "web")

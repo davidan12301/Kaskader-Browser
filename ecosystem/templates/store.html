@@ -22,7 +22,17 @@ main,main.guest{max-width:100%;padding:0;border:0;box-shadow:none;background:non
 code{font-size:.84rem;overflow-wrap:anywhere}
 {% endblock %}
 {% block content %}
-{% if product %}
+{% if install_center %}
+<p><a href="/market/">← Toate aplicațiile</a></p>
+<section class="hero">
+<small>KASKADER MARKET</small>
+<h1>Instalări și actualizări</h1>
+<p>Descarcă arhiva, verifică fișierul ZIP original, apoi extrage și instalează manual pachetul ales.</p>
+</section>
+<p>Versiunile de test includ date locale. Salvează datele importante înainte de actualizare. Pe Android, o semnătură diferită poate impune dezinstalarea, care șterge datele aplicației.</p>
+<p>Marcajele sunt salvate în acest profil de browser. Market nu inspectează aplicațiile de pe dispozitiv. Ștergerea unui marcaj nu dezinstalează aplicația.</p>
+{% include "downloads.html" %}
+{% elif product %}
 <p><a href="/market/">← Toate aplicațiile</a></p>
 <section class="hero">
 <small>KASKADER MARKET</small>
@@ -54,29 +64,7 @@ window.addEventListener("appinstalled", () => {
 {% endif %}
 <p><a href="/market/{{ product.slug }}/windows.zip" download>Descarcă doar scurtătura Windows pentru {{ product.name }} (.zip)</a> · fără cont GitHub</p>
 {% endif %}
-<p>Versiuni experimentale, fără actualizări automate. Arhivele ZIP din GitHub Actions necesită autentificare GitHub. Compară SHA-256 al arhivei înainte de extragere.</p>
-<div class="shelf">
-{% for package in packages %}
-<article>
-<small>TEST · {{ package.size|filesizeformat }}</small><h3>{{ package.label }}</h3>
-<p>{{ package.note }}</p>
-{% if package.suite %}<p>Fișier · <code>{{ package.suite }}</code></p>{% elif package.apps %}<p>Fișier · <code>{% if package.platform == "android" %}Kaskader-{{ product.name }}.apk{% else %}Kaskader {{ product.name }}.url{% endif %}</code></p>{% endif %}
-<small>Expiră la {{ package.expiry|date:"d.m.Y" }}</small>
-<a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}/artifacts/{{ package.artifact }}" rel="noreferrer">Descarcă ZIP din GitHub ↗</a>
-<div class="package" data-key="{{ package.platform }}-{% if package.suite %}suite{% elif package.apps %}launchers{% else %}browser{% endif %}" data-digest="{{ package.digest }}" data-size="{{ package.size }}" hidden>
-<p class="installed" role="status"></p>
-<label>Verifică ZIP-ul pe dispozitiv<input type="file" accept=".zip"></label>
-<small>Fișierul rămâne pe dispozitiv. La arhive mari, folosește verificarea manuală dacă ai puțină memorie.</small>
-<p class="verification" role="status"></p>
-<button class="confirm" hidden>Am instalat acest pachet</button>
-<button class="forget" hidden>Șterge marcajul</button>
-</div>
-<details><summary>Verifică arhiva</summary><code>{{ package.digest }}</code>
-<p><a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}">Rezultatele testelor</a></p></details>
-</article>
-{% empty %}<p>Nu există arhive GitHub de test disponibile.</p>{% endfor %}
-</div>
-<script nonce="{{ request.nonce }}">{% include "package_check.js" %}</script>
+{% include "downloads.html" %}
 <h2>Previzualizare web</h2>
 <img loading="lazy" style="display:block;width:100%;border-radius:16px" alt="Interfața web Kaskader {{ product.name }} cu date demonstrative" src="/market/{{ product.slug }}/preview.jpg">
 <h2>Recenzii · {{ stats.total }}{% if stats.total %} · {{ stats.mean|floatformat:1 }} / 5{% endif %}</h2>
@@ -92,7 +80,8 @@ window.addEventListener("appinstalled", () => {
 <small>APLICAȚII OFICIALE</small>
 <h1>Kaskader Market</h1>
 <p>Descoperă aplicațiile Kaskader și descarcă browserul sau lansatoarele de test pentru Windows și Android.</p>
-<div class="line"><a class="cta" href="/market/browser/">Kaskader Browser →</a>
+<div class="line"><a class="cta" href="/market/install/">Instalări și actualizări →</a>
+<a href="/market/browser/">Kaskader Browser →</a>
 <a href="/apps/market/">Cauți anunțuri? Marketplace ↗</a></div>
 </section>
 <form class="filters" method="get">

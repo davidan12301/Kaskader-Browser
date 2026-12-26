@@ -1,0 +1,23 @@
+<p>Versiuni experimentale, fără actualizări automate. Arhivele ZIP din GitHub Actions necesită autentificare GitHub. Compară SHA-256 al arhivei înainte de extragere.</p>
+<div class="shelf">
+{% for package in packages %}
+<article>
+<small>TEST · {{ package.size|filesizeformat }}</small><h3>{{ package.label }}</h3>
+<p>{{ package.note }}</p>
+{% if package.suite %}<p>Fișier · <code>{{ package.suite }}</code></p>{% elif package.apps %}<p>Fișier · <code>{% if package.platform == "android" %}Kaskader-{{ product.name }}.apk{% else %}Kaskader {{ product.name }}.url{% endif %}</code></p>{% endif %}
+<small>Expiră la {{ package.expiry|date:"d.m.Y" }}</small>
+<a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}/artifacts/{{ package.artifact }}" rel="noreferrer">Descarcă ZIP din GitHub ↗</a>
+<div class="package" data-key="{{ package.platform }}-{% if package.suite %}suite{% elif package.apps %}launchers{% else %}browser{% endif %}" data-digest="{{ package.digest }}" data-size="{{ package.size }}" hidden>
+<p class="installed" role="status"></p>
+<label>Verifică ZIP-ul pe dispozitiv<input type="file" accept=".zip"></label>
+<small>Fișierul rămâne pe dispozitiv. La arhive mari, folosește verificarea manuală dacă ai puțină memorie.</small>
+<p class="verification" role="status"></p>
+<button class="confirm" hidden>Am instalat acest pachet</button>
+<button class="forget" hidden>Șterge marcajul</button>
+</div>
+<details><summary>Verifică arhiva</summary><code>{{ package.digest }}</code>
+<p><a href="https://github.com/davidan12301/Kaskader-Browser/actions/runs/{{ package.run }}">Rezultatele testelor</a></p></details>
+</article>
+{% empty %}<p>Nu există arhive GitHub de test disponibile.</p>{% endfor %}
+</div>
+<script nonce="{{ request.nonce }}">{% include "package_check.js" %}</script>

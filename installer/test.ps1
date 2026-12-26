@@ -12,6 +12,8 @@ try {
         try { $catalogResponse = Invoke-WebRequest http://127.0.0.1:8765/market/ -TimeoutSec 3; break } catch { if ($i -eq 44) { Get-Content "$env:RUNNER_TEMP/errors.log"; throw }; Start-Sleep 1 }
     }
     if ($catalogResponse.Content -notmatch 'Kaskader Market') { throw 'Market unavailable' }
+    $center = Invoke-WebRequest http://127.0.0.1:8765/market/install/
+    if ($center.Content -notmatch "crypto.subtle.digest") { throw "Package verifier missing" }
     foreach ($path in '/', '/id/', '/apps/ai/', '/apps/market/', '/apps/chat/', '/apps/drive/', '/apps/mail/', '/apps/shorts/') {
         $page = Invoke-WebRequest "http://127.0.0.1:8765$path"
         if ($page.Content -notmatch 'Autentificare') { throw "Authentication missing for $path" }

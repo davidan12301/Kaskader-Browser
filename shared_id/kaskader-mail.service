@@ -1,0 +1,21 @@
+[Unit]
+Description=Kaskader Mail read-only IMAP import
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=kaskader
+Group=kaskader
+WorkingDirectory=/opt/kaskader
+EnvironmentFile=/etc/kaskader/id.env
+EnvironmentFile=/etc/kaskader/imap.env
+Environment=DJANGO_SETTINGS_MODULE=shared_id.settings PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/kaskader/venv/bin/python -m django import_mail
+TimeoutStartSec=180
+UMask=0077
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

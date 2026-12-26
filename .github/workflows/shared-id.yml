@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/shared-calls, feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/mail-inbox, feature/shared-calls, feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:
@@ -26,6 +26,7 @@ jobs:
           export KASKADER_HOST=id.example.test:8443 DJANGO_SETTINGS_MODULE=shared_id.settings
           python -m django check --deploy --fail-level WARNING
           python -m django test shared_id
+          python -m django test ecosystem.test_inbound ecosystem.test_integrations --settings=ecosystem.settings
           echo "127.0.0.1 ${KASKADER_HOST%:*}" | sudo tee -a /etc/hosts
           umask 077
           export KASKADER_TLS_CERT="$RUNNER_TEMP/staging.pem"
@@ -49,8 +50,9 @@ jobs:
           } > "$RUNNER_TEMP/id.env"
           sudo install -m 600 "$RUNNER_TEMP/id.env" /etc/kaskader/id.env
           sudo install -m 644 shared_id/kaskader-id.service /etc/systemd/system/
+          sudo install -m 644 shared_id/kaskader-mail.{service,timer} /etc/systemd/system/
           sudo systemctl daemon-reload
-          sudo systemd-analyze verify kaskader-id.service
+          sudo systemd-analyze verify kaskader-id.service kaskader-mail.service kaskader-mail.timer
           sudo systemd-run --wait --pipe --collect -p User=kaskader -p WorkingDirectory=/opt/kaskader \
             -p EnvironmentFile=/etc/kaskader/id.env /opt/kaskader/venv/bin/python -m django migrate --settings=shared_id.settings --noinput
           trap 'sudo systemctl stop kaskader-id' EXIT

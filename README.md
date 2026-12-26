@@ -200,3 +200,5 @@ Pachetele de test includ Python, Django și un server care ascultă doar pe 127.
 - Creează un Kaskader ID în fiecare instalare. Hub, Chat, Mail, Drive, AI, Shorts, Marketplace și Market folosesc același spațiu local pe dispozitiv. Nu există sincronizare între dispozitive. Lansatoarele HTTPS din etapa 16 necesită serverul lor separat. Serviciile externe și apelurile audio/video nu sunt validate în aceste pachete.
 
 Pentru reproducere, pornește manual workflow-urile `windows-custom.yml` și `mobile-suite.yml`. Pe Windows, `installer/test.ps1` verifică instalarea, scurtăturile, catalogul, accesul protejat și dezinstalarea. Pe Android, `installer/mobile-check.sh` verifică deschiderea catalogului în emulator. Verifică separat fluxurile cu autentificare pe dispozitiv înainte de distribuție.
+
+Pentru testul HTTP local pe Linux, instalează dependențele ecosistemului și `waitress==3.0.2`, apoi rulează `python -m installer.check_local`. Testul folosește o bază temporară și verifică refuzul accesului fără identificatorul dispozitivului, înregistrarea, autentificarea, rutele și deconectarea.

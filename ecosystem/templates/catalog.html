@@ -2,6 +2,11 @@
 {% block styles %}
 summary{cursor:pointer;color:var(--accent);padding:.7rem 0}
 video{display:block;width:100%;max-height:65vh;background:#080f17;border-radius:12px;margin:.8rem auto}
+#shorts-player{width:min(94vw,540px);max-height:96dvh;padding:1rem;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);overflow-wrap:anywhere}
+#shorts-player::backdrop{background:#030711e6}
+#shorts-player header,#shorts-player .actions{display:flex;align-items:center;justify-content:space-between}
+#shorts-player video{height:56dvh;object-fit:contain;touch-action:pan-x pinch-zoom}
+#shorts-player button:disabled{opacity:.45;cursor:default}
 .actions{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
 .actions input{flex:1;min-width:10rem}
 input[type=checkbox]{width:auto}
@@ -44,6 +49,7 @@ button.danger{background:#702f41;color:white}
 {% if app == "shorts" %}
 {% if item.storedfile %}
 <video controls playsinline preload="none" src="/shorts/{{ item.pk }}/video/" aria-label="{{ item.body }}"></video>
+<button type="button" class="secondary clip-open" hidden>Deschide în player</button>
 <small>{{ item.body }} · {{ item.storedfile.size|filesizeformat }}</small>
 {% include "publication.html" %}
 {% else %}<a href="{{ item.body }}" rel="noreferrer noopener" target="_blank">{{ item.body }}</a>{% endif %}
@@ -79,4 +85,5 @@ button.danger{background:#702f41;color:white}
 {% endif %}
 </article>
 {% empty %}<p>Nu există rezultate.</p>{% endfor %}
+{% if app == "shorts" and entries %}{% include "shorts_player.html" %}{% endif %}
 {% endblock %}

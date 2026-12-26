@@ -9,9 +9,9 @@ $server = Start-Process "$dir\python.exe" -ArgumentList 'start.py hub --test' -W
 try {
     for ($i=0; $i -lt 45; $i++) {
         if ($server.HasExited) { Get-Content "$env:RUNNER_TEMP/errors.log"; throw 'Server stopped' }
-        try { $home = Invoke-WebRequest http://127.0.0.1:8765/market/ -TimeoutSec 3; break } catch { Start-Sleep 1 }
+        try { $catalogResponse = Invoke-WebRequest http://127.0.0.1:8765/market/ -TimeoutSec 3; break } catch { if ($i -eq 44) { Get-Content "$env:RUNNER_TEMP/errors.log"; throw }; Start-Sleep 1 }
     }
-    if ($home.Content -notmatch 'Kaskader Market') { throw 'Market unavailable' }
+    if ($catalogResponse.Content -notmatch 'Kaskader Market') { throw 'Market unavailable' }
     foreach ($path in '/', '/id/', '/apps/ai/', '/apps/market/', '/apps/chat/', '/apps/drive/', '/apps/mail/', '/apps/shorts/') {
         $page = Invoke-WebRequest "http://127.0.0.1:8765$path"
         if ($page.Content -notmatch 'Autentificare') { throw "Authentication missing for $path" }

@@ -130,3 +130,48 @@ class TransportTests(TestCase):
             })
             self.assertEqual(self.upload().status_code, 302)
             stub.assert_no_pending_responses()
+
+    @patch("ecosystem.integrations.storage_client")
+    def test_private_recovery_during_outage(self, storage):
+        upload = {"file": SimpleUploadedFile("secret.txt", b"private text"), "cloud": "both"}
+        self.assertRedirects(self.client.post("/drive/upload/", upload), "/apps/drive/")
+        file = StoredFile.objects.get()
+        self.assertEqual(file.data, storage.return_value.put_object.call_args.kwargs["Body"])
+        self.assertNotIn(b"private text", file.data)
+        path = f"/drive/{file.entry_id}/"
+        self.assertContains(self.client.get("/apps/drive/"), path + "recovery/")
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(path + "recovery/").status_code, 404)
+        self.assertEqual(self.client.post(path + "copy/", {"action": "remove"}).status_code, 404)
+        self.client.force_login(self.owner)
+        storage.return_value.get_object.side_effect = TimeoutError
+        self.assertEqual(self.client.get(path).status_code, 503)
+        storage.reset_mock()
+        with patch.dict(os.environ, KASKADER_DRIVE_BUCKET=""):
+            result = self.client.get(path + "recovery/")
+            self.assertEqual(result.content, b"private text")
+            self.assertIn("attachment", result["Content-Disposition"])
+        storage.assert_not_called()
+        with patch.dict(os.environ, KASKADER_DRIVE_KEY=Fernet.generate_key().decode()):
+            self.assertEqual(self.client.get(path + "recovery/").status_code, 503)
+        self.assertEqual(self.client.get(path + "copy/").status_code, 405)
+        self.assertRedirects(self.client.post(path + "copy/", {"action": "remove"}), "/apps/drive/")
+        self.assertEqual(self.client.get(path + "recovery/").status_code, 404)
+        storage.return_value.delete_object.assert_not_called()
+
+    @patch("ecosystem.integrations.storage_client")
+    def test_copy_existing_only_after_verification(self, storage):
+        self.upload()
+        file = StoredFile.objects.get()
+        path = f"/drive/{file.entry_id}/"
+        token = storage.return_value.put_object.call_args.kwargs["Body"]
+        self.assertEqual(self.client.get(path + "recovery/").status_code, 404)
+        for raw, status in [(b"bad", 503), (token, 302)]:
+            storage.return_value.get_object.return_value = {"Body": BytesIO(raw)}
+            response = self.client.post(path + "copy/", {"action": "save"})
+            self.assertEqual(response.status_code, status)
+            file.refresh_from_db()
+            self.assertEqual(file.data, token if status == 302 else b"")
+        file.cloud_key += "x"
+        file.save()
+        self.assertEqual(self.client.get(path + "recovery/").status_code, 503)

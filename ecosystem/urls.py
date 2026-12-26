@@ -22,6 +22,8 @@ urlpatterns = [
     path("chat/groups/", communication.create_room),
     path("messages/<slug:app>/<int:pk>/read/", views.mark_read),
     path("mail/<int:pk>/send/", communication.deliver),
+    path("drive/<int:pk>/recovery/", communication.download, {"recovery": True}),
+    path("drive/<int:pk>/copy/", communication.recovery_copy),
     path("drive/upload/", communication.upload),
     path("drive/<int:pk>/", communication.download),
     path("drive/<int:pk>/delete/", communication.remove_file),

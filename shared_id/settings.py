@@ -25,7 +25,7 @@ try:
 except ValueError:
     raise ImproperlyConfigured("Invalid factor encryption key") from None
 
-ALLOWED_HOSTS = [host]
+ALLOWED_HOSTS = [host.removesuffix(":8443")]
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True

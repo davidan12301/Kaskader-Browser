@@ -1,5 +1,8 @@
 """Exercise the disposable CI database over verified TLS."""
 import os
+from io import BytesIO
+from zipfile import ZipFile
+from launchers.build import APPS
 import secrets
 import ssl
 import time
@@ -46,7 +49,11 @@ user = "member" + secrets.token_hex(5)
 assert visit("/register/", username=user, password1=password, password2=password)[0] == origin + "/login/"
 assert visit("/login/", username=user, password=password)[0] == origin + "/"
 assert any(c.name == "__Host-kaskader_session" and c.secure for c in cookies)
-for path in ("/id/", "/apps/chat/", "/apps/drive/"):
+for slug, (name, path, *_) in APPS.items():
+    with client.open(origin + f"/market/{slug}/windows.zip", timeout=8) as response:
+        with ZipFile(BytesIO(response.read())) as archive:
+            link = archive.read(f"Kaskader {name}.url").decode().splitlines()
+            assert link == ["[InternetShortcut]", "URL=" + origin + path]
     assert visit(path)[0] == origin + path
 assert visit("/logout/", confirm="1")[0] == origin + "/login/"
 assert visit("/id/")[0].startswith(origin + "/login/")

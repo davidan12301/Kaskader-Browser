@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       host:
-        description: Dedicated Kaskader ID hostname (blank for local)
+        description: Kaskader ID hostname with optional :8443 (blank for local)
         type: string
         required: false
   push:
-    branches: [feature/app-launchers, feature/shared-launchers]
+    branches: [feature/app-launchers, feature/shared-launchers, feature/https-launchers]
     paths: ['launchers/**', 'ecosystem/products.py', 'qa/emulator.sh', '.github/workflows/launchers.yml']
 env:
-  KASKADER_HOST: ${{ github.event_name == 'push' && 'id.example.test' || inputs.host }}
+  KASKADER_HOST: ${{ github.event_name == 'push' && 'id.example.test:8443' || inputs.host }}
 permissions:
   contents: read
 jobs:

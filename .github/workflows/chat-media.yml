@@ -1,10 +1,11 @@
 name: Chat media checks
 on:
   push:
-    branches: [feature/shared-calls, feature/chat-media, feature/live-chat]
+    branches: [feature/shorts-player, feature/shared-calls, feature/chat-media, feature/live-chat]
     paths:
       - 'ecosystem/**'
       - 'qa/chat_media.py'
+      - 'qa/shorts.py'
       - '.github/workflows/chat-media.yml'
   workflow_dispatch:
 permissions:
@@ -31,3 +32,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8831/login/ >/dev/null
           python qa/chat_media.py
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          ffmpeg -loglevel error -f lavfi -i color=c=teal:s=180x320:d=2 -c:v libvpx test.webm
+          python qa/shorts.py

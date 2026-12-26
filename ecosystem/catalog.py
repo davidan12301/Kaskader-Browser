@@ -201,13 +201,16 @@ def stream(request, pk):
     start, end = 0, size - 1
     partial = request.headers.get("Range")
     if partial:
-        match = re.fullmatch(r"bytes=(\d{1,12})-(\d{0,12})", partial)
-        if match:
+        match = re.fullmatch(r"bytes=([0-9]{0,12})-([0-9]{0,12})", partial)
+        if match and not match[1]:
+            start = max(0, size - int(match[2] or 0))
+        elif match:
             start = int(match[1])
             end = min(end, int(match[2] or end))
         if not match or start > end:
             return HttpResponse(status=416, headers={"Content-Range": f"bytes */{size}"})
     response = HttpResponse(clip.data[start:end + 1], content_type="video/webm", status=206 if partial else 200)
+    response["Content-Length"] = str(end - start + 1)
     response["Accept-Ranges"] = "bytes"
     if partial:
         response["Content-Range"] = f"bytes {start}-{end}/{size}"

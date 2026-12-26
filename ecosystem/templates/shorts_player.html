@@ -1,0 +1,76 @@
+<dialog id="shorts-player" aria-labelledby="clip-title">
+<header><strong id="clip-count"></strong><button type="button" class="secondary" id="clip-close" autofocus>Închide</button></header>
+<video controls playsinline aria-labelledby="clip-title"></video>
+<strong id="clip-title" aria-live="polite"></strong>
+<p role="status" id="clip-error" hidden>Clip indisponibil. Verifică accesul sau încearcă alt clip.</p>
+<div class="actions">
+<button type="button" id="clip-back">↑ Anterior</button>
+<button type="button" id="clip-next">Următorul ↓</button>
+</div>
+<label><input type="checkbox" id="clip-auto"> Continuă automat pe această pagină</label>
+</dialog>
+<script nonce="{{ request.nonce }}">
+(() => {
+    const dialog = document.querySelector("#shorts-player");
+    const clips = [...document.querySelectorAll("article video")];
+    if (!dialog.showModal || !clips.length) return;
+    const player = dialog.querySelector("video");
+    const back = dialog.querySelector("#clip-back");
+    const next = dialog.querySelector("#clip-next");
+    const error = dialog.querySelector("#clip-error");
+    let index = 0;
+    function show(i) {
+        if (i < 0 || i >= clips.length) return;
+        index = i;
+        const clip = clips[i];
+        clips.forEach(item => item.pause());
+        error.hidden = true;
+        dialog.querySelector("#clip-title").textContent = clip.getAttribute("aria-label");
+        dialog.querySelector("#clip-count").textContent = "Shorts · " + (i + 1) + " / " + clips.length;
+        back.disabled = i === 0;
+        next.disabled = i === clips.length - 1;
+        if (!dialog.open) dialog.showModal();
+        player.src = clip.src;
+        if (clip.currentTime > 0 && !clip.ended) player.currentTime = clip.currentTime;
+        player.play().catch(() => {}); // Native controls remain available if autoplay is blocked.
+    }
+    clips.forEach((clip, i) => {
+        const button = clip.nextElementSibling;
+        button.hidden = false;
+        button.onclick = () => show(i);
+        clip.onplay = () => clips.forEach(other => { if (clip !== other) other.pause(); });
+    });
+    back.onclick = () => show(index - 1);
+    next.onclick = () => show(index + 1);
+    dialog.querySelector("#clip-close").onclick = () => dialog.close();
+    dialog.onclose = () => {
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+    };
+    player.onerror = () => { if (dialog.open) error.hidden = false; };
+    player.onended = () => {
+        if (dialog.querySelector("#clip-auto").checked && !document.hidden) show(index + 1);
+    };
+    dialog.onkeydown = event => {
+        if (event.target === player || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+            event.preventDefault();
+            show(index + (event.key === "ArrowDown" ? 1 : -1));
+        }
+    };
+    let start;
+    player.ontouchstart = e => { start = e.touches.length === 1 ? e.touches[0] : null; };
+    player.ontouchend = e => {
+        if (!start || e.touches.length) return;
+        const dy = e.changedTouches[0].clientY - start.clientY;
+        if (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(e.changedTouches[0].clientX - start.clientX)) {
+            show(index + (dy < 0 ? 1 : -1));
+        }
+        start = null;
+    };
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) [player, ...clips].forEach(item => item.pause());
+    });
+})();
+</script>

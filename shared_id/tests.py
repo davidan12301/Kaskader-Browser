@@ -59,7 +59,6 @@ class SharedIdentity(TestCase):
         room.members.add(alice, bob)
         response = receiver.get("/chat/events/", secure=True)
         events = iter(response.streaming_content)
-        self.addCleanup(events.close)
         self.assertEqual(next(events), b"data: refresh\n\n")
         with connection() as redis, redis.pubsub() as outsider:
             outsider.subscribe(f"kaskader:chat:{dan.pk}")
@@ -73,3 +72,4 @@ class SharedIdentity(TestCase):
             receiver.logout()
             redis.publish(f"kaskader:chat:{bob.pk}", "refresh")
             self.assertIn(b"event: expired", next(events))
+            self.assertIsNone(next(events, None))

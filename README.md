@@ -270,3 +270,29 @@ sudo systemctl status kaskader-id
 ```
 
 La pornire se verifică setările Django, migrările restante, perechea certificat–cheie și Redis. Verifică separat domeniul, lanțul și expirarea certificatului. După actualizarea codului sau reînnoirea certificatului folosește `sudo systemctl restart kaskader-id`. Pentru diagnostic folosește `sudo journalctl -u kaskader-id -n 50`. Pentru oprire și dezactivare folosește `sudo systemctl disable --now kaskader-id`. Datele rămân în PostgreSQL.
+
+## Etapa 23 — copii PostgreSQL criptate și restaurare izolată
+
+Pe Ubuntu instalează `age` și utilitarele PostgreSQL compatibile cu serverul. Generează cheia cu `age-keygen -o recovery.key` pe o mașină de recuperare izolată. Păstrează cheia privată în siguranță în afara serverului. Transferă numai cheia publică produsă de `age-keygen -y recovery.key` în `/etc/kaskader/recipients.txt` pe server. Fișierul trebuie să fie deținut de root și citibil de kaskader. În `/etc/kaskader/backup.env` setează doar PGDATABASE la numele bazei din etapa 22.
+
+Instalează scriptul backup.sh în /opt/kaskader/shared_id și rulează din proiect
+
+```sh
+sudo install -m 644 shared_id/kaskader-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start kaskader-backup.service
+sudo systemctl enable --now kaskader-backup.timer
+sudo systemctl list-timers kaskader-backup.timer
+```
+
+Programarea zilnică este la 03:00 UTC. Verifică jurnalul cu `sudo journalctl -u kaskader-backup.service`. Copiază fișierele .dump.age din /var/lib/kaskader-backups într-un depozit separat cu acces restricționat și istoric protejat. Monitorizează spațiul și stabilește retenția. Nu se șterg automat arhive. Copia include datele din PostgreSQL, cu excepția sesiunilor și dispozitivelor. Salvează separat obiectele externe Drive, configurația și cheile persistente, inclusiv cheia pentru 2FA.
+
+### Exercițiu de recuperare
+
+Folosește o gazdă izolată cu utilizatorul Linux și rolul PostgreSQL kaskader, spațiu temporar criptat suficient pentru copia decriptată și o arhivă dintr-o sursă verificată. Criptarea pentru o cheie publică nu certifică expeditorul. Nu restaura arhive necunoscute.
+
+```sh
+sudo bash shared_id/restore.sh kaskader_restore_exercitiu /cale/recovery.key /cale/copie.dump.age
+```
+
+Scriptul cere o bază nouă cu prefixul kaskader_restore_ și nu modifică baza activă. Dacă importul eșuează după creare, baza goală poate rămâne pentru diagnostic. Verifică migrările, conturile, 2FA și conținutul Drive înainte de orice schimbare a bazei active. Revizuiește modificările de securitate ulterioare copiei, inclusiv parolele și codurile de recuperare schimbate. Utilizatorii trebuie să se autentifice din nou.

@@ -58,3 +58,5 @@ for slug, (name, path, *_) in APPS.items():
 assert visit("/logout/", confirm="1")[0] == origin + "/login/"
 assert visit("/id/")[0].startswith(origin + "/login/")
 print("HTTPS registration, CSRF, sign-in, shared session and logout passed")
+# Keep one real session for the disposable recovery test.
+assert visit("/login/", username=user, password=password)[0] == origin + "/"

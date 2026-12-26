@@ -1,0 +1,37 @@
+[Unit]
+Description=Kaskader ID private HTTPS
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=kaskader
+Group=kaskader
+WorkingDirectory=/opt/kaskader
+EnvironmentFile=/etc/kaskader/id.env
+Environment=DJANGO_SETTINGS_MODULE=shared_id.settings PYTHONDONTWRITEBYTECODE=1
+LoadCredential=tls.key:/etc/kaskader/tls.key
+LoadCredential=tls.pem:/etc/kaskader/tls.pem
+Environment=KASKADER_TLS_KEY=%d/tls.key KASKADER_TLS_CERT=%d/tls.pem
+ExecStartPre=/opt/kaskader/venv/bin/python -m django check --deploy --fail-level WARNING
+ExecStartPre=/opt/kaskader/venv/bin/python -m django migrate --check
+ExecStartPre=/opt/kaskader/venv/bin/python -m shared_id.preflight
+ExecStart=/opt/kaskader/venv/bin/gunicorn -c shared_id/gunicorn.conf.py shared_id.wsgi:application
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

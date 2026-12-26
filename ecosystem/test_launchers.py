@@ -84,3 +84,20 @@ class PackageTests(TestCase):
                      "a.b.test/evil", ".test", "id.test\r\nURL=x", "x..test", "127.0.0.1"]:
             with self.assertRaises(ValueError):
                 target("/id/", host)
+
+    def test_private_https_port(self):
+        host = "id.example.test:8443"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            generate("android", root, host)
+            generate("windows", root, host)
+            for slug, (name, path, *_) in APPS.items():
+                url = "https://" + host + path
+                xml = ElementTree.parse(root / "app/src" / slug / "res/values/app.xml")
+                self.assertEqual(xml.find("string[@name='address']").text, url)
+                self.assertEqual((root / f"Kaskader {name}.url").read_text().splitlines(),
+                                 ["[InternetShortcut]", "URL=" + url])
+        for invalid in (host + ":8443", host + "/id/", host + "@example.test",
+                        "id.example.test:8444", "id.example.test:08443", ":8443"):
+            with self.assertRaises(ValueError):
+                target("/id/", invalid)

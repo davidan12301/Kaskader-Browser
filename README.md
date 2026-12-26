@@ -382,3 +382,16 @@ Configurează `KASKADER_OLLAMA_MODEL` cu numele unui model instalat local pe ser
 Formularul conține istoricul semnat pentru sesiunea și modelul curent. Semnătura expiră după 15 minute de la ultimul răspuns. Istoricul este lizibil în pagină, iar expirarea nu șterge textul deja afișat. Folosește HTTPS și evită informațiile sensibile. Verifică separat setările de jurnalizare Ollama. Kaskader adaugă în bibliotecă numai răspunsul ales prin **Salvează răspunsul în bibliotecă**. Salvarea te întoarce la bibliotecă.
 
 Testele din ecosystem/test_dialog.py folosesc răspunsuri simulate. Înainte de activare pentru utilizatori, verifică timpul de răspuns și calitatea rezultatelor cu modelul ales. Adaptorul limitează generarea la 300 de tokenuri și așteaptă cel mult 20 de secunde pentru fiecare operație de rețea.
+
+## Etapa 32 — Instalări și actualizări în Market
+
+În Market, deschide **Instalări și actualizări** la `/market/install/`. Aici găsești pachetele de test disponibile pentru Browser și, în catalogul local actualizat, pentru Suite. Lansatoarele separate rămân pe paginile aplicațiilor. Profilul de server comun ascunde suitele locale pentru a evita confundarea bazelor de date.
+
+1. Autentifică-te în GitHub și descarcă ZIP-ul pentru platforma dorită. Verifică arhiva originală înainte de extragere. Selectează fișierul în cardul pachetului. Dacă dimensiunea sau SHA-256 diferă, oprește instalarea.
+2. Browserul citește fișierul local în memorie. Pe dispozitive cu memorie redusă sau fără Web Crypto, compară manual SHA-256 cu valoarea afișată. Pe Windows poți folosi `Get-FileHash -Algorithm SHA256 .\pachet.zip`. Verificarea identifică arhiva catalogată, fără a înlocui semnarea executabilului.
+3. Extrage și instalează manual conform etapei 17. Închide serverul Windows înainte de actualizare. Pachetele Android de depanare pot avea semnături diferite. Dezinstalarea șterge datele locale. Nu folosi date importante pentru teste.
+4. După verificarea reușită în browser, poți marca instalarea manual. Marcajul reține numai amprenta arhivei în localStorage, pentru platforma și tipul de pachet selectate. Este comun utilizatorilor aceluiași profil și aceleiași origini. O schimbare de port, inclusiv la repornirea suitei Android, poate face marcajul inaccesibil.
+
+Market semnalează o diferență când catalogul curent conține altă amprentă. Nu detectează versiunea din sistemul de operare și nu instalează automat actualizări. Catalogul este inclus în cod. Pachetele deja compilate nu primesc automat linkurile adăugate ulterior. Datele de expirare se verifică la afișare, iar ștergerea anticipată a unei arhive în GitHub nu este detectată automat.
+
+Pentru testarea izolată rulează `python -m qa.market` cu dependențele ecosistemului, Playwright și Chromium instalate. Variabila opțională CHROMIUM_PATH selectează executabilul. Testul folosește o arhivă în memorie și o bază temporară.

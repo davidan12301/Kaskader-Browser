@@ -6,6 +6,7 @@ from . import store, views, community, integrations, chat_media, security, sync,
 urlpatterns = [
     path("apps/ai/dialog/", assistant.dialog),
     path("market/", store.index),
+    path("market/install/", store.install_center),
     path("market/<slug:slug>/", store.detail),
     path("market/<slug:slug>/windows.zip", store.windows_shortcut),
     path("market/<slug:slug>/preview.jpg", store.preview),

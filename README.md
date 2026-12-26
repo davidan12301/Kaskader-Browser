@@ -372,3 +372,13 @@ Profilul systemd privat din etapa 22 blochează conexiunile externe. Pentru oper
 Opțiunea **Continuă automat pe această pagină** este dezactivată inițial. Când o bifezi, playerul trece la următorul clip încărcat din pagina curentă, în ordinea rezultatelor. Nu deschide linkuri externe și se oprește la finalul listei. Dacă browserul blochează redarea automată, pornește clipul din comenzile native. Redarea direct în listă rămâne disponibilă și fără JavaScript.
 
 Serverul verifică accesul la fiecare cerere video și acceptă un singur interval de octeți, inclusiv ultimii octeți ai fișierului. Testele Django acoperă accesul privat și intervalele invalide. În CI, qa/shorts.py redă două clipuri WebM sintetice într-o fereastră Chromium de 390 × 844 pixeli.
+
+## Etapa 31 — dialoguri Kaskader AI
+
+Configurează `KASKADER_OLLAMA_MODEL` cu numele unui model instalat local pe server. Verifică dacă Ollama acceptă cereri la `http://127.0.0.1:11434/api/chat` și dacă modelul rulează local. Păstrează serviciul inaccesibil din exterior. În profilul systemd, după actualizarea configurației și a directorului ecosystem, repornește kaskader-id. În lipsa configurării, biblioteca și rezumatul local rămân disponibile.
+
+În AI alege **Începe un dialog cu Kaskader AI**. Confirmă trimiterea la fiecare întrebare. Se transmite dialogul afișat împreună cu întrebarea curentă. Biblioteca, Drive și celelalte aplicații nu sunt incluse în context. Un dialog acceptă patru întrebări de maximum 2.000 de caractere fiecare. Selectează **Dialog nou** pentru a începe fără context.
+
+Formularul conține istoricul semnat pentru sesiunea și modelul curent. Semnătura expiră după 15 minute de la ultimul răspuns. Istoricul este lizibil în pagină, iar expirarea nu șterge textul deja afișat. Folosește HTTPS și evită informațiile sensibile. Verifică separat setările de jurnalizare Ollama. Kaskader adaugă în bibliotecă numai răspunsul ales prin **Salvează răspunsul în bibliotecă**. Salvarea te întoarce la bibliotecă.
+
+Testele din ecosystem/test_dialog.py folosesc răspunsuri simulate. Înainte de activare pentru utilizatori, verifică timpul de răspuns și calitatea rezultatelor cu modelul ales. Adaptorul limitează generarea la 300 de tokenuri și așteaptă cel mult 20 de secunde pentru fiecare operație de rețea.

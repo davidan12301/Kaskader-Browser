@@ -60,3 +60,16 @@ assert visit("/id/")[0].startswith(origin + "/login/")
 print("HTTPS registration, CSRF, sign-in, shared session and logout passed")
 # Keep one real session for the disposable recovery test.
 assert visit("/login/", username=user, password=password)[0] == origin + "/"
+
+# Exercise the actual Gunicorn stream and its Redis subscription.
+import re
+from redis import Redis
+
+feed = visit("/apps/chat/?feed=1")[1]
+pk = re.search(r'data-user="([0-9]+)"', feed).group(1)
+with client.open(origin + "/chat/events/", timeout=8) as events, Redis() as redis:
+    assert events.headers.get_content_type() == "text/event-stream"
+    assert events.readline() == b"data: refresh\n"
+    assert events.readline() == b"\n"
+    redis.publish(f"kaskader:chat:{pk}", "refresh")
+    assert events.readline() == b"data: refresh\n"

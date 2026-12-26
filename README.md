@@ -318,3 +318,11 @@ Verificările rulează aproximativ la fiecare cinci minute și înregistrează l
 - backup caută în /var/lib/kaskader-backups cel puțin o arhivă locală nevidă pentru baza configurată, cu vechime de maximum 30 de ore, fără acces pentru grup sau alți utilizatori. Verifică jurnalul kaskader-backup și spațiul disponibil. Verificarea nu garantează integritatea datelor. Păstrează testele de restaurare și monitorizarea separată a copiilor externe.
 
 Un monitor local nu poate raporta oprirea completă a gazdei. Pentru dezactivare folosește `sudo systemctl disable --now kaskader-monitor.timer`.
+
+## Etapa 26 — actualizări în timp real în Chat
+
+Pe serverul comun, prima pagină Chat deschide un flux HTTPS de evenimente (SSE). După salvarea unui mesaj direct sau de grup, Redis semnalează schimbarea expeditorului și participanților. Fluxul transmite doar instrucțiunea de actualizare. Browserul solicită din nou mesajele prin ruta autentificată, care verifică accesul. Ciorna și comenzile de apel rămân pe pagină.
+
+Instalează împreună modificările din ecosystem și shared_id, apoi repornește kaskader-id. Gunicorn rulează cu doi lucrători a câte 12 fire și permite cel mult opt fluxuri simultane pe lucrător. Fluxurile se reconectează după aproximativ 25 de secunde. Dacă folosești un proxy, dezactivează tamponarea pentru /chat/events/. Verifică funcționarea din două sesiuni autentificate, trimițând mesaje directe și de grup. Un al treilea cont din afara grupului nu trebuie să primească actualizările sale.
+
+Browserul reverifică lista la 15 secunde pentru a recupera eventuale semnale pierdute. La atingerea limitei de fluxuri sau în lipsa suportului SSE folosește actualizarea la trei secunde. Instalările locale păstrează acest interval și nu necesită Redis. Mesageria în timp real necesită pagina deschisă. Nu include notificări pe telefon cu aplicația închisă.

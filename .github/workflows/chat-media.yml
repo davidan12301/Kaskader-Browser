@@ -1,7 +1,7 @@
 name: Chat media checks
 on:
   push:
-    branches: [feature/chat-media]
+    branches: [feature/chat-media, feature/live-chat]
     paths:
       - 'ecosystem/**'
       - 'qa/chat_media.py'

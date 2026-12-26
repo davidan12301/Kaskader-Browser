@@ -42,3 +42,34 @@ class SharedIdentity(TestCase):
         cache.set(key, 1, 30)
         self.assertEqual(caches.create_connection("default").incr(key), 2)
         self.assertEqual(cache.get(key), 2)
+
+    def test_live_chat(self):
+        from django.contrib.auth.models import User
+        from ecosystem.models import Room
+        from shared_id.live import connection
+        from django.test import Client
+
+        alice, bob, dan = [User.objects.create_user(name) for name in ("alice", "bob", "dan")]
+        sender = Client(HTTP_HOST=self.host)
+        receiver = Client(HTTP_HOST=self.host)
+        self.assertEqual(receiver.get("/chat/events/", secure=True).status_code, 302)
+        sender.force_login(alice)
+        receiver.force_login(bob)
+        room = Room.objects.create(name="Private")
+        room.members.add(alice, bob)
+        response = receiver.get("/chat/events/", secure=True)
+        events = iter(response.streaming_content)
+        self.assertEqual(next(events), b"data: refresh\n\n")
+        with connection() as redis, redis.pubsub() as outsider:
+            outsider.subscribe(f"kaskader:chat:{dan.pk}")
+            self.assertIsNotNone(outsider.get_message(timeout=2))
+            for target in ({"recipient": "bob"}, {"room": room.pk}):
+                with self.captureOnCommitCallbacks(execute=True):
+                    result = sender.post("/apps/chat/", {**target, "body": "private"}, secure=True)
+                    self.assertEqual(result.status_code, 302)
+                self.assertEqual(next(events), b"data: refresh\n\n")
+                self.assertIsNone(outsider.get_message(timeout=0.1))
+            receiver.logout()
+            redis.publish(f"kaskader:chat:{bob.pk}", "refresh")
+            self.assertIn(b"event: expired", next(events))
+            self.assertIsNone(next(events, None))

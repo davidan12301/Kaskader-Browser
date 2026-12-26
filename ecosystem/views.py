@@ -1,3 +1,4 @@
+from django.conf import settings
 import secrets
 
 from . import communication, catalog, chat_media, integrations
@@ -150,6 +151,7 @@ def workspace(request, app):
         if request.GET.get("feed") == "1":
             return render(request, "messages.html", {**context, "app": app})
         return render(request, "chat.html", {
+            "live": getattr(settings, "CHAT_LIVE", False),
             **context, "form": form, "group": communication.GroupForm(),
             "nonce": request.nonce, "app": app, "title": title,
         })

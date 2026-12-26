@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/drive-recovery, feature/mail-inbox, feature/shared-calls, feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/ai-dialog, feature/drive-recovery, feature/mail-inbox, feature/shared-calls, feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:
@@ -26,7 +26,7 @@ jobs:
           export KASKADER_HOST=id.example.test:8443 DJANGO_SETTINGS_MODULE=shared_id.settings
           python -m django check --deploy --fail-level WARNING
           python -m django test shared_id
-          python -m django test ecosystem.test_inbound ecosystem.test_integrations --settings=ecosystem.settings
+          python -m django test ecosystem.test_dialog ecosystem.test_inbound ecosystem.test_integrations --settings=ecosystem.settings
           echo "127.0.0.1 ${KASKADER_HOST%:*}" | sudo tee -a /etc/hosts
           umask 077
           export KASKADER_TLS_CERT="$RUNNER_TEMP/staging.pem"

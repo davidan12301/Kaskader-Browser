@@ -364,3 +364,11 @@ Pentru fișiere noi, alege **S3 și copie criptată pe serverul Kaskader**. Opț
 Cota logică se aplică o singură dată pentru un fișier. Copiile ocupă spațiu suplimentar în baza de date și în arhive. Retenția arhivelor se gestionează separat. Stocarea folosește câmpul binar existent și nu necesită migrare. Nu există sincronizare automată sau restaurare automată către S3.
 
 Profilul systemd privat din etapa 22 blochează conexiunile externe. Pentru operațiile S3 este necesar un mediu autorizat cu acces la serviciul AWS. Testele folosesc un client simulat, inclusiv pentru întreruperi, răspunsuri corupte și izolare între conturi.
+
+## Etapa 30 — playerul Kaskader Shorts
+
+În Colecția mea sau Comunitate, apasă **Deschide în player** sub un clip WebM. Folosește Anterior și Următorul, glisează vertical pe imagine sau apasă săgețile sus și jos când comenzile video native nu au focalizarea. Închide playerul cu Escape sau Închide. Redarea se oprește la ascunderea paginii.
+
+Opțiunea **Continuă automat pe această pagină** este dezactivată inițial. Când o bifezi, playerul trece la următorul clip încărcat din pagina curentă, în ordinea rezultatelor. Nu deschide linkuri externe și se oprește la finalul listei. Dacă browserul blochează redarea automată, pornește clipul din comenzile native. Redarea direct în listă rămâne disponibilă și fără JavaScript.
+
+Serverul verifică accesul la fiecare cerere video și acceptă un singur interval de octeți, inclusiv ultimii octeți ai fișierului. Testele Django acoperă accesul privat și intervalele invalide. În CI, qa/shorts.py redă două clipuri WebM sintetice într-o fereastră Chromium de 390 × 844 pixeli.

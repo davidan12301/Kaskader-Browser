@@ -1,9 +1,16 @@
 name: Kaskader app launchers
 on:
   workflow_dispatch:
+    inputs:
+      host:
+        description: Dedicated Kaskader ID hostname (blank for local)
+        type: string
+        required: false
   push:
-    branches: [feature/app-launchers]
+    branches: [feature/app-launchers, feature/shared-launchers]
     paths: ['launchers/**', 'ecosystem/products.py', 'qa/emulator.sh', '.github/workflows/launchers.yml']
+env:
+  KASKADER_HOST: ${{ github.event_name == 'push' && 'id.example.test' || inputs.host }}
 permissions:
   contents: read
 jobs:
@@ -19,7 +26,8 @@ jobs:
           $shell = New-Object -ComObject WScript.Shell
           foreach ($file in $files) {
             $url = $shell.CreateShortcut($file.FullName).TargetPath
-            if ($url -notmatch '^https://localhost:8443/([a-z]+/)*$') { throw $file.Name }
+            $hostName = if ($env:KASKADER_HOST) { $env:KASKADER_HOST } else { 'localhost:8443' }
+            if ($url -notmatch ('^https://' + [regex]::Escape($hostName) + '/([a-z]+/)*$')) { throw $file.Name }
             Write-Host $url
           }
       - uses: actions/upload-artifact@v4

@@ -4,7 +4,9 @@ import subprocess
 import os
 import time
 
-from .build import APPS, target
+from .build import APPS, target, shared_origin
+
+host = os.getenv("KASKADER_HOST") or None
 
 
 def adb(*args):
@@ -16,7 +18,7 @@ for slug, (name, path, _, _) in APPS.items():
     apk = Path("packages") / f"Kaskader-{name}.apk"
     aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0/aapt2"
     resources = subprocess.check_output([aapt, "dump", "resources", apk], text=True)
-    assert '"' + target(path) + '"' in resources, resources[-1800:]
+    assert '"' + target(path, host) + '"' in resources, resources[-1800:]
     assert "Success" in adb("install", str(apk))
     adb("logcat", "-c")
     result = adb("shell", "am", "start", "-W", "-n", package + "/com.kaskader.launch.MainActivity",
@@ -26,7 +28,7 @@ for slug, (name, path, _, _) in APPS.items():
     # compiled URL above and verify that Android dispatches to its origin here.
     for _ in range(10):
         logs = adb("logcat", "-d", "-s", "ActivityTaskManager:I")
-        if any("android.intent.action.VIEW" in line and "dat=https://localhost:8443/" in line
+        if any("android.intent.action.VIEW" in line and f"dat={shared_origin(host)}/" in line
                and "result code=" in line for line in logs.splitlines()):
             break
         time.sleep(0.5)

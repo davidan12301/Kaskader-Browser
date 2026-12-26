@@ -1,5 +1,5 @@
 """Explicit single-host HTTPS profile. Never imported by local installers."""
-import re
+from launchers.build import shared_origin
 
 from cryptography.fernet import Fernet
 from ecosystem.settings import *  # noqa: F403
@@ -13,10 +13,11 @@ def required(name):
 
 
 host = required("KASKADER_HOST")
-if len(host) > 253 or not re.fullmatch(
-    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host
-):
-    raise ImproperlyConfigured("Expected one lowercase DNS hostname")
+try:
+    shared_origin(host)
+except ValueError as exc:
+    raise ImproperlyConfigured(str(exc)) from exc
+KASKADER_HOST = host
 if not SESSION_COOKIE_SECURE:
     raise ImproperlyConfigured("Shared ID requires HTTPS")
 try:

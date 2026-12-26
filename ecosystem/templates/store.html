@@ -47,7 +47,11 @@ window.addEventListener("appinstalled", () => {
 </script>
 <h2 id="downloads">Descărcări pentru testare</h2>
 {% if product.slug != "browser" %}
+{% if shared_host %}
+<p>Deschide Kaskader {{ product.name }} în browserul implicit pe <code>https://{{ shared_host }}</code>. Folosește același profil de browser pentru toate aplicațiile.</p>
+{% else %}
 <p>Pachet comun cu 9 lansatoare. Alege fișierul pentru Kaskader {{ product.name }} după extragere. Aplicația se deschide în browserul implicit și necesită serverul de test la <code>https://localhost:8443</code>.</p>
+{% endif %}
 <p><a href="/market/{{ product.slug }}/windows.zip" download>Descarcă doar scurtătura Windows pentru {{ product.name }} (.zip)</a> · fără cont GitHub</p>
 {% endif %}
 <p>Versiuni experimentale, fără actualizări automate. Arhivele ZIP din GitHub Actions necesită autentificare GitHub. Compară SHA-256 al arhivei înainte de extragere.</p>

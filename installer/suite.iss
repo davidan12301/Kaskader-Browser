@@ -10,7 +10,7 @@ DisableProgramGroupPage=yes
 DefaultGroupName=Kaskader Suite Test
 OutputDir=output
 OutputBaseFilename=Kaskader-Suite-Test-x64
-Compression=zip/fast
+Compression=lzma2/fast
 WizardStyle=modern
 UninstallDisplayIcon={app}\Browser\Kaskader.exe
 

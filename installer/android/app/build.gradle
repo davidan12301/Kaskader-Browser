@@ -19,9 +19,15 @@ chaquopy {
         version = "3.12"
         extractPackages("django", "ecosystem", "launchers")
         pip {
-            install("Django==5.2.20", "PyOTP==2.12.5", "waitress==3.0.2", "tzdata==2026.6")
-            install("argon2-cffi==25.1.0", "argon2-cffi-bindings==21.2.0", "cffi==1.17.1")
-            install("cryptography==42.0.8", "pillow==11.0.0")
+            install("Django==5.2.20")
+            install("PyOTP==2.12.5")
+            install("waitress==3.0.2")
+            install("tzdata==2026.6")
+            install("argon2-cffi==25.1.0")
+            install("argon2-cffi-bindings==21.2.0")
+            install("cffi==1.17.1")
+            install("cryptography==42.0.8")
+            install("pillow==11.0.0")
         }
     }
 }

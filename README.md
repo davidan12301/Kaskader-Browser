@@ -223,3 +223,17 @@ Workflow-ul Shared ID integration folosește servicii temporare și verifică do
 Pe Windows extrage scurtăturile, iar pe Android instalează APK-urile de test dorite. Cele nouă lansatoare deschid adrese HTTPS fixe în browserul implicit. Autentifică-te pe fiecare dispozitiv cu același Kaskader ID. Folosește același profil pe acel dispozitiv pentru a reutiliza sesiunea. Datele locale rămân separate. Pachetele Android au aceiași identificatori ca lansatoarele locale. Dacă semnătura de test diferă, dezinstalează lansatorul anterior înainte de instalare.
 
 Market pe serverul comun generează scurtăturile Windows pentru domeniul configurat și ascunde pachetele de lansatoare pentru localhost. Compilările automate pe ramura de dezvoltare folosesc id.example.test, un domeniu rezervat pentru verificarea destinațiilor. Aceste artefacte nu se distribuie utilizatorilor.
+
+## Etapa 20 — server privat HTTPS pentru Kaskader ID
+
+După configurarea din etapa 18, setează `KASKADER_TLS_CERT` la calea lanțului de certificate PEM pentru domeniul ales și `KASKADER_TLS_KEY` la calea cheii private PEM. Ține fișierele în afara repository-ului și restricționează accesul la cheie. Pe mașina de test, rezolvă local domeniul dedicat la 127.0.0.1. Din rădăcina proiectului, cu mediul virtual activ, rulează
+
+```sh
+python -m django check --deploy --fail-level WARNING
+python -m django migrate --noinput
+gunicorn -c shared_id/gunicorn.conf.py shared_id.wsgi:application
+```
+
+Accesează domeniul prin HTTPS pe portul 8443 la ruta `/id/`. Verifică certificatul fără a dezactiva validarea TLS. Oprește serverul cu Ctrl+C. Gunicorn acceptă doar conexiuni locale, cu TLS 1.2 sau mai nou. Lansatoarele comune din etapa 19 necesită separat un serviciu pe portul standard 443 accesibil de pe dispozitive.
+
+În CI, `shared_id.check_https` folosește o bază temporară, un certificat generat la fiecare execuție și numele rezervat `id.example.test`. Testul creează un utilizator temporar, verifică protecția CSRF, autentificarea, accesul la ID, Chat și Drive și blocarea accesului după deconectare. Nu îl rula pe baze cu date reale.

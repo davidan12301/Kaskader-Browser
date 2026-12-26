@@ -37,6 +37,12 @@ with sync_playwright() as p:
     from playwright.sync_api import expect
     expect(c.locator("#remote")).to_have_js_property("readyState", 4, timeout=10000)
     assert c.locator("#remote").evaluate("video => video.videoWidth > 0")
+    for button, kind in [("#mute", "audio"), ("#camera", "video")]:
+        for enabled in (False, True):
+            a.click(button)
+            assert a.locator("#local").evaluate(
+                "(v, kind) => v.srcObject.getTracks().find(t => t.kind === kind).enabled", kind
+            ) == enabled
     print('video connected')
     a.click('#hang')
     c.get_by_text('Apel încheiat').wait_for()
@@ -45,6 +51,7 @@ with sync_playwright() as p:
     c.click('#accept')
     a.get_by_text("Apel conectat").wait_for()
     c.get_by_text("Apel conectat").wait_for()
+    assert c.locator('#camera').is_hidden()
     c.click('#hang')
     a.get_by_text("Apel încheiat").wait_for()
     print("audio connected and ended")

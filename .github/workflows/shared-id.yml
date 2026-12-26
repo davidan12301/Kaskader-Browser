@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/shared-calls, feature/live-chat, feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:

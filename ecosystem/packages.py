@@ -33,3 +33,22 @@ BUILDS.extend([
         "note": "APK-uri de test pentru Android 7 sau ulterior. Deschid browserul implicit.",
     },
 ])
+
+BUILDS.extend([
+    {
+        "apps": LAUNCHERS, "platform": "windows", "label": "Suite 1.1 · Windows x64",
+        "suite": "Kaskader-Suite-Test-x64.exe",
+        "run": 51925875987, "artifact": 17903317969, "size": 286836180,
+        "digest": "ada7641c3911850e05adf13e1a5cd0f70251dac49a8efb6dddb854c4acbf90e0",
+        "expires": "2027-03-26T09:06:29Z",
+        "note": "Instalator de test cu server local și Browser. Închide serverul vechi înainte de actualizare.",
+    },
+    {
+        "apps": LAUNCHERS, "platform": "android", "label": "Suite 1.1 · Android",
+        "suite": "Kaskader-Suite-Test.apk",
+        "run": 51925872891, "artifact": 17902664079, "size": 34795168,
+        "digest": "45228741d8bddbd9d5ae65bc3310f4acb89da0462367ab036cdd9cebe92392e3",
+        "expires": "2027-03-26T09:06:29Z",
+        "note": "APK de test cu server local. Browser se instalează separat. Dezinstalarea șterge datele locale.",
+    },
+])

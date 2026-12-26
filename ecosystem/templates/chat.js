@@ -53,7 +53,22 @@
         if (response.redirected || !response.ok) throw Error();
         return response.json();
     }
+    function control(id, track, label) {
+        const button = el(id);
+        button.hidden = !track;
+        if (!track) return;
+        function update() {
+            button.textContent = (track.enabled ? "Oprește " : "Pornește ") + label;
+            button.setAttribute("aria-pressed", String(!track.enabled));
+        }
+        update();
+        button.onclick = () => { track.enabled = !track.enabled; update(); };
+    }
     function reset(text) {
+        for (const id of ["mute", "camera"]) {
+            el(id).hidden = true;
+            el(id).onclick = null;
+        }
         const old = peer;
         clearTimeout(deadline);
         peer = null;
@@ -80,7 +95,11 @@
         el("voice").disabled = el("video").disabled = true;
         el("accept").hidden = true;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({audio:true, video});
+            const media = await navigator.mediaDevices.getUserMedia({audio:true, video});
+            if (incoming && incoming !== call) { stop(media); return; }
+            stream = media;
+            control("mute", stream.getAudioTracks()[0], "microfonul");
+            control("camera", stream.getVideoTracks()[0], "camera");
             const pc = peer = new RTCPeerConnection({iceServers:[]});
             el("local").srcObject = stream;
             el("local").hidden = !video;
@@ -108,7 +127,10 @@
             el("hang").hidden = false;
             if (peer && peer.connectionState !== "connected") deadline = setTimeout(() => end("Conexiune expirată."), 60000);
             note(incoming ? "Conectare…" : "Se apelează " + to);
-        } catch { end("Apel indisponibil. Verifică destinatarul și permisiunile."); }
+        } catch {
+            // Another device may already have answered the same invitation.
+            reset("Apel indisponibil. Verifică destinatarul și permisiunile.");
+        }
         finally { busy = false; }
     }
     el("voice").onclick = () => begin(false);

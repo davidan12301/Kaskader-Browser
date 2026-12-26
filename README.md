@@ -326,3 +326,11 @@ Pe serverul comun, prima pagină Chat deschide un flux HTTPS de evenimente (SSE)
 Instalează împreună modificările din ecosystem și shared_id, apoi repornește kaskader-id. Gunicorn rulează cu doi lucrători a câte 12 fire și permite cel mult opt fluxuri simultane pe lucrător. Fluxurile se reconectează după aproximativ 25 de secunde. Dacă folosești un proxy, dezactivează tamponarea pentru /chat/events/. Verifică funcționarea din două sesiuni autentificate, trimițând mesaje directe și de grup. Un al treilea cont din afara grupului nu trebuie să primească actualizările sale.
 
 Browserul reverifică lista la 15 secunde pentru a recupera eventuale semnale pierdute. La atingerea limitei de fluxuri sau în lipsa suportului SSE folosește actualizarea la trei secunde. Instalările locale păstrează acest interval și nu necesită Redis. Mesageria în timp real necesită pagina deschisă. Nu include notificări pe telefon cu aplicația închisă.
+
+## Etapa 27 — apeluri audio și video în Chat
+
+În Chat, introdu numele destinatarului și deschide „Apel direct”. În timpul apelului, folosește butoanele pentru a opri sau reporni transmiterea sunetului și a imaginii. Acestea comută pistele WebRTC. Pentru eliberarea dispozitivelor, închide apelul. Butonul camerei apare numai la apelurile video.
+
+Pe serverul comun, procesele Gunicorn folosesc aceeași instanță Redis pentru semnalizare. Fiecare apel rezervă ambii participanți printr-o tranzacție Redis. Invitația expiră după 60 de secunde, iar după acceptare starea expiră după 30 de minute. Citirea stării nu prelungește durata. Protejează accesul la Redis deoarece descrierile SDP pot conține adrese de rețea. Verifică politica de persistență Redis, inclusiv copiile sale. Fluxurile audio și video circulă direct între participanți.
+
+Actualizează împreună directoarele ecosystem și shared_id și repornește serviciul după încheierea apelurilor active. Instalările locale păstrează semnalizarea în memoria procesului. Testele automate folosesc dispozitive media simulate în Chromium și testează separat semnalizarea prin Redis. Nu este configurat un releu TURN. Rețelele restrictive pot împiedica stabilirea apelului.

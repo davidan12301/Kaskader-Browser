@@ -1,4 +1,4 @@
-"""Private attachments and ephemeral WebRTC signaling for the single-process demo."""
+"""Private attachments and ephemeral WebRTC signaling for local and shared deployments."""
 from django.conf import settings
 import secrets
 import time
@@ -83,35 +83,49 @@ def signal(request):
         target = get_object_or_404(User, username=request.POST.get("to", ""), is_active=True)
         if target == user:
             return HttpResponse(status=400)
+    else:
+        target = None
+    if getattr(settings, "CHAT_LIVE", False):
+        from shared_id.calls import dispatch
+        return dispatch(user.pk, target.pk if target else None,
+                        lambda calls: transition(request, target, calls))
     with _lock:
         now = time.monotonic()
         for key, value in list(_calls.items()):
             if value["expires"] <= now:
                 del _calls[key]
-        call = next((c for c in _calls.values() if user.pk in c["members"]), None)
-        if action == "offer":
-            if call or any(target.pk in c["members"] for c in _calls.values()):
-                return HttpResponse(status=409)
-            key = secrets.token_urlsafe(24)
-            call = _calls[key] = {
-                "id": key, "members": (user.pk, target.pk), "caller": user.username,
-                "offer": sdp, "answer": "", "video": request.POST.get("video") == "1",
-                "expires": now + 60,
-            }
-        elif action != "poll":
-            if not call or call["id"] != request.POST.get("id"):
-                return HttpResponse(status=404)
-            if action == "end":
-                del _calls[call["id"]]
-                return JsonResponse({})
-            if action != "answer" or user.pk != call["members"][1] or call["answer"]:
-                return HttpResponse(status=403)
-            call.update(answer=sdp, expires=now + 1800)
-        if not call:
+        return transition(request, target, _calls)
+
+
+def transition(request, target, calls):
+    user = request.user
+    action = request.POST.get("action")
+    sdp = request.POST.get("sdp", "")
+    now = time.monotonic()
+    call = next((c for c in calls.values() if user.pk in c["members"]), None)
+    if action == "offer":
+        if call or any(target.pk in c["members"] for c in calls.values()):
+            return HttpResponse(status=409)
+        key = secrets.token_urlsafe(24)
+        call = calls[key] = {
+            "id": key, "members": (user.pk, target.pk), "caller": user.username,
+            "offer": sdp, "answer": "", "video": request.POST.get("video") == "1",
+            "expires": now + 60,
+        }
+    elif action != "poll":
+        if not call or call["id"] != request.POST.get("id"):
+            return HttpResponse(status=404)
+        if action == "end":
+            del calls[call["id"]]
             return JsonResponse({})
-        incoming = user.pk == call["members"][1]
-        return JsonResponse({
-            "id": call["id"], "caller": call["caller"], "incoming": incoming,
-            "video": call["video"], "answered": bool(call["answer"]),
-            "sdp": call["offer"] if incoming and not call["answer"] else call["answer"] if not incoming else "",
-        })
+        if action != "answer" or user.pk != call["members"][1] or call["answer"]:
+            return HttpResponse(status=403)
+        call.update(answer=sdp, expires=now + 1800)
+    if not call:
+        return JsonResponse({})
+    incoming = user.pk == call["members"][1]
+    return JsonResponse({
+        "id": call["id"], "caller": call["caller"], "incoming": incoming,
+        "video": call["video"], "answered": bool(call["answer"]),
+        "sdp": call["offer"] if incoming and not call["answer"] else call["answer"] if not incoming else "",
+    })

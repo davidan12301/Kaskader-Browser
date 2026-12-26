@@ -73,3 +73,36 @@ class SharedIdentity(TestCase):
             redis.publish(f"kaskader:chat:{bob.pk}", "refresh")
             self.assertIn(b"event: expired", next(events))
             self.assertIsNone(next(events, None))
+
+    def test_shared_calls(self):
+        from django.contrib.auth.models import User
+        from unittest.mock import patch
+        prefix = secrets.token_hex(16)
+        def key(pk):
+            return f"test:{prefix}:{pk}"
+        from .live import connection
+
+        users = [User.objects.create_user(name) for name in ("alice", "bob", "dan")]
+        clients = [Client(HTTP_HOST=self.host) for user in users]
+        for client, user in zip(clients, users):
+            client.force_login(user)
+
+        def signal(index, action, **data):
+            return clients[index].post("/chat/signal/", {"action": action, **data}, secure=True)
+
+        with patch("shared_id.calls.key", key), connection() as redis:
+            keys = [key(u.pk) for u in users]
+            try:
+                call = signal(0, "offer", to="bob", sdp="v=0 offer", video="1").json()
+                self.assertTrue(0 < redis.ttl(keys[0]) <= 60)
+                self.assertEqual(signal(1, "poll").json()["sdp"], "v=0 offer")
+                self.assertEqual(signal(2, "poll").json(), {})
+                self.assertEqual(signal(2, "offer", to="bob", sdp="v=0 other").status_code, 409)
+                self.assertEqual(signal(2, "end", id=call["id"]).status_code, 404)
+                self.assertEqual(signal(1, "answer", id=call["id"], sdp="v=0 answer").status_code, 200)
+                self.assertEqual(signal(0, "poll").json()["sdp"], "v=0 answer")
+                self.assertTrue(60 < redis.ttl(keys[1]) <= 1800)
+                self.assertEqual(signal(0, "end", id=call["id"]).status_code, 200)
+                self.assertEqual(redis.exists(*keys), 0)
+            finally:
+                redis.delete(*keys)

@@ -46,8 +46,8 @@ def backup(directory=Path("/var/lib/kaskader-backups")):
     return False
 
 
-def run(checks):
-    failed = False
+def run(checks, report=None):
+    failed = set()
     for name, check in checks.items():
         try:
             ok = check()
@@ -55,9 +55,16 @@ def run(checks):
             ok = False
         if not ok:
             print(f"<3>Kaskader check failed: {name}", flush=True)
-            failed = True
-    return int(failed)
+            failed.add(name)
+    if report:
+        try:
+            report(failed)
+        except Exception:
+            print("<3>Kaskader alert delivery failed", flush=True)
+            return 1
+    return int(bool(failed))
 
 
 if __name__ == "__main__":
-    raise SystemExit(run({"HTTPS": https, "PostgreSQL": database, "Redis": cache, "backup": backup}))
+    from .alerts import notify
+    raise SystemExit(run({"HTTPS": https, "PostgreSQL": database, "Redis": cache, "backup": backup}, notify))

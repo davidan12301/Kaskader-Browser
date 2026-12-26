@@ -1,0 +1,28 @@
+name: Shared ID integration
+on:
+  push:
+    branches: [feature/shared-id, main]
+    paths: ['shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r shared_id/requirements.txt
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --createdb "$(whoami)"
+          docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
+          export PGUSER="$(whoami)" PGDATABASE=postgres
+          export KASKADER_SECRET_KEY="$(openssl rand -hex 48)"
+          export KASKADER_FACTOR_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          export KASKADER_HOST=id.example.test DJANGO_SETTINGS_MODULE=shared_id.settings
+          python -m django check --deploy --fail-level WARNING
+          python -m django test shared_id

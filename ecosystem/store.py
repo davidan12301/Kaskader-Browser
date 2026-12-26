@@ -1,3 +1,4 @@
+from django.conf import settings
 from datetime import datetime
 from functools import lru_cache
 from io import BytesIO
@@ -25,6 +26,8 @@ def product(slug):
 
 
 def builds(slug):
+    if slug != "browser" and getattr(settings, "KASKADER_HOST", None):
+        return []  # Published launcher bundles target localhost.
     available = []
     for build in BUILDS:
         if slug not in build.get("apps", ("browser",)):
@@ -81,6 +84,7 @@ def detail(request, slug):
     return render(request, "store.html", {
         "product": card, "title": card["name"], "form": form, "own": own,
         "packages": builds(slug),
+        "shared_host": getattr(settings, "KASKADER_HOST", None),
         "stats": reviews.aggregate(mean=Avg("stars"), total=Count("id")),
         "entries": Paginator(reviews.select_related("author").order_by("-updated"), 10).get_page(request.GET.get("page")),
     })
@@ -131,7 +135,7 @@ def windows_shortcut(request, slug):
 
     if slug not in APPS:
         raise Http404
-    filename, content = shortcut(slug)
+    filename, content = shortcut(slug, getattr(settings, "KASKADER_HOST", None))
     data = BytesIO()
     with ZipFile(data, "w") as archive:
         archive.writestr(ZipInfo(filename), content)

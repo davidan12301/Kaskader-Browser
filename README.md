@@ -215,3 +215,11 @@ Profilul opțional `shared_id.settings` rulează toate modulele web pe aceeași 
 4. Rulează `python -m django check --deploy --fail-level WARNING` și `python -m django migrate`. Configurează serverul WSGI pentru `shared_id.wsgi:application`, cu certificat valid, schemă HTTPS și adresa reală a clientului în REMOTE_ADDR. Nu accepta antete de proxy furnizate de clienți. Verifică restaurarea datelor și accesul de pe dispozitive reale înainte de publicare.
 
 Workflow-ul Shared ID integration folosește servicii temporare și verifică două sesiuni, revocarea selectivă, HTTPS, CSRF și contorul Redis. Testele folosesc clienții Django, fără trafic public sau certificat real.
+
+## Etapa 19 — lansatoare pentru serverul comun
+
+În GitHub Actions, pornește manual **Kaskader app launchers** și completează câmpul `host` cu valoarea exactă a lui `KASKADER_HOST` de pe serverul administrat de tine. Verifică domeniul înainte de distribuire. Câmpul gol păstrează modul local. Pentru generare manuală setează aceeași variabilă înainte de comenzile din etapa 16.
+
+Pe Windows extrage scurtăturile, iar pe Android instalează APK-urile de test dorite. Cele nouă lansatoare deschid adrese HTTPS fixe în browserul implicit. Autentifică-te pe fiecare dispozitiv cu același Kaskader ID. Folosește același profil pe acel dispozitiv pentru a reutiliza sesiunea. Datele locale rămân separate. Pachetele Android au aceiași identificatori ca lansatoarele locale. Dacă semnătura de test diferă, dezinstalează lansatorul anterior înainte de instalare.
+
+Market pe serverul comun generează scurtăturile Windows pentru domeniul configurat și ascunde pachetele de lansatoare pentru localhost. Compilările automate pe ramura de dezvoltare folosesc id.example.test, un domeniu rezervat pentru verificarea destinațiilor. Aceste artefacte nu se distribuie utilizatorilor.

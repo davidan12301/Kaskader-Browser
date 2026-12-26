@@ -296,3 +296,25 @@ sudo bash shared_id/restore.sh kaskader_restore_exercitiu /cale/recovery.key /ca
 ```
 
 Scriptul cere o bază nouă cu prefixul kaskader_restore_ și nu modifică baza activă. Dacă importul eșuează după creare, baza goală poate rămâne pentru diagnostic. Verifică migrările, conturile, 2FA și conținutul Drive înainte de orice schimbare a bazei active. Revizuiește modificările de securitate ulterioare copiei, inclusiv parolele și codurile de recuperare schimbate. Utilizatorii trebuie să se autentifice din nou.
+
+## Etapa 24 — monitorizare locală
+
+Pe gazda din etapele 22–23, actualizează directorul shared_id din /opt/kaskader. În /etc/kaskader/monitor.env, deținut de root, setează pe linii separate PGDATABASE și KASKADER_HOST la aceleași valori ca în id.env. Pentru o autoritate de certificare privată, setează și MONITOR_CA la calea certificatului public PEM al autorității, citibil de kaskader. Monitorul folosește portul local 8443. Nu are nevoie de cheia privată sau de secretele aplicației.
+
+```sh
+sudo install -m 644 shared_id/kaskader-monitor.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start kaskader-monitor.service
+sudo systemctl enable --now kaskader-monitor.timer
+sudo systemctl list-timers kaskader-monitor.timer
+sudo journalctl -u kaskader-monitor.service -p err -n 30
+```
+
+Verificările rulează aproximativ la fiecare cinci minute și înregistrează local componentele cu probleme. Nu se trimit notificări externe. Un rezultat negativ produce codul de ieșire 1. După remediere, rulează din nou serviciul și verifică starea cu systemctl status.
+
+- HTTPS verifică certificatul, numele serverului și formularul de autentificare. Verifică jurnalul kaskader-id și valabilitatea certificatului dacă testul eșuează.
+- PostgreSQL citește tabela migrărilor. Verifică rolul local și baza configurată.
+- Redis verifică răspunsul PING pe 127.0.0.1 la portul 6379.
+- backup caută în /var/lib/kaskader-backups cel puțin o arhivă locală nevidă pentru baza configurată, cu vechime de maximum 30 de ore, fără acces pentru grup sau alți utilizatori. Verifică jurnalul kaskader-backup și spațiul disponibil. Verificarea nu garantează integritatea datelor. Păstrează testele de restaurare și monitorizarea separată a copiilor externe.
+
+Un monitor local nu poate raporta oprirea completă a gazdei. Pentru dezactivare folosește `sudo systemctl disable --now kaskader-monitor.timer`.

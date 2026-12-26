@@ -1,7 +1,7 @@
 name: Shared ID integration
 on:
   push:
-    branches: [feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
+    branches: [feature/id-monitor, feature/id-backup, feature/id-service, feature/https-launchers, feature/id-https, feature/shared-id, feature/shared-launchers, main]
     paths: ['launchers/build.py', 'shared_id/**', 'ecosystem/**', '.github/workflows/shared-id.yml']
   workflow_dispatch:
 permissions:
@@ -61,3 +61,16 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y age
           sudo bash shared_id/check_backup.sh
+          sudo install -m 644 "$KASKADER_TLS_CERT" /etc/kaskader/monitor-ca.pem
+          printf '%s\n' "PGDATABASE=kaskader_service" "KASKADER_HOST=$KASKADER_HOST" "MONITOR_CA=/etc/kaskader/monitor-ca.pem" | sudo tee /etc/kaskader/monitor.env
+          sudo install -m 644 shared_id/kaskader-monitor.{service,timer} /etc/systemd/system/
+          sudo systemctl daemon-reload
+          sudo systemd-analyze verify kaskader-monitor.service kaskader-monitor.timer
+          sudo systemctl start kaskader-monitor
+          sudo systemctl stop kaskader-id
+          if sudo systemctl start kaskader-monitor; then exit 1; fi
+          sudo journalctl -u kaskader-monitor -p err --no-pager | grep -F 'Kaskader check failed: HTTPS'
+          sudo systemctl start kaskader-id
+          curl --fail --silent --show-error --noproxy '*' --cacert "$KASKADER_TLS_CERT" \
+            --retry 5 --retry-connrefused --max-time 8 "https://$KASKADER_HOST/login/" -o /dev/null
+          sudo systemctl start kaskader-monitor

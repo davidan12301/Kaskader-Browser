@@ -1,0 +1,21 @@
+[Unit]
+Description=Private Kaskader availability checks
+After=kaskader-id.service
+
+[Service]
+Type=oneshot
+User=kaskader
+Group=kaskader
+WorkingDirectory=/opt/kaskader
+EnvironmentFile=/etc/kaskader/monitor.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/kaskader/venv/bin/python -m shared_id.monitor
+TimeoutStartSec=40
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
